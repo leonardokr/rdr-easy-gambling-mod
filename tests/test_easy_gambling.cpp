@@ -1,0 +1,251 @@
+#include <iostream>
+#include <cassert>
+#include <filesystem>
+#include <vector>
+#include "games/poker/poker_eval.hpp"
+#include "games/blackjack/blackjack_eval.hpp"
+#include "games/liars_dice/liars_dice_eval.hpp"
+#include "core/i18n.hpp"
+#include "core/theme.hpp"
+
+/**
+ * Constructs a PokerCard from rank (0=2..12=A) and suit (0=Clubs..3=Spades).
+ */
+static PokerCard makeCard(int rank, int suit) {
+    return PokerCard{rank, suit};
+}
+
+/**
+ * Verifies Royal Flush outranks Straight Flush.
+ */
+static void testRoyalVsStraightFlush() {
+    PokerCard rf[7] = { makeCard(12,3), makeCard(11,3), makeCard(10,3), makeCard(9,3), makeCard(8,3), makeCard(0,0), makeCard(1,1) };
+    PokerCard sf[7] = { makeCard(11,2), makeCard(10,2), makeCard(9,2), makeCard(8,2), makeCard(7,2), makeCard(12,0), makeCard(0,1) };
+    auto eRf = PokerEval::evaluate(rf, 7);
+    auto eSf = PokerEval::evaluate(sf, 7);
+    assert(eRf.category == HandCategory::RoyalFlush);
+    assert(eSf.category == HandCategory::StraightFlush);
+    assert(eRf.score > eSf.score);
+}
+
+/**
+ * Verifies wheel straight (A-2-3-4-5) detection and comparison against a 6-high straight.
+ */
+static void testWheelVsSixHighStraight() {
+    PokerCard wheel[7] = { makeCard(12,0), makeCard(0,1), makeCard(1,2), makeCard(2,3), makeCard(3,0), makeCard(9,1), makeCard(10,2) };
+    PokerCard sixHi[7] = { makeCard(0,0), makeCard(1,1), makeCard(2,2), makeCard(3,3), makeCard(4,0), makeCard(9,1), makeCard(10,2) };
+    auto eW = PokerEval::evaluate(wheel, 7);
+    auto e6 = PokerEval::evaluate(sixHi, 7);
+    assert(eW.category == HandCategory::Straight);
+    assert(e6.category == HandCategory::Straight);
+    assert(e6.score > eW.score);
+}
+
+/**
+ * Verifies Full House tiebreaking when two three-of-a-kinds exist among seven cards.
+ */
+static void testFullHouseFromTwoTrips() {
+    PokerCard fh1[7] = { makeCard(11,0), makeCard(11,1), makeCard(11,2), makeCard(10,0), makeCard(10,1), makeCard(10,2), makeCard(0,3) };
+    PokerCard fh2[7] = { makeCard(10,0), makeCard(10,1), makeCard(10,2), makeCard(12,0), makeCard(12,1), makeCard(1,2), makeCard(0,3) };
+    auto e1 = PokerEval::evaluate(fh1, 7);
+    auto e2 = PokerEval::evaluate(fh2, 7);
+    assert(e1.category == HandCategory::FullHouse);
+    assert(e2.category == HandCategory::FullHouse);
+    assert(e1.score > e2.score);
+}
+
+/**
+ * Verifies kicker resolution on three-of-a-kind from a captured RDR1 Turn hand.
+ */
+static void testCapturedTurnThreeOfAKind() {
+    PokerCard p0[6] = { makeCard(4,3), makeCard(0,2), makeCard(3,3), makeCard(3,2), makeCard(1,2), makeCard(3,0) };
+    PokerCard p1[6] = { makeCard(0,3), makeCard(6,0), makeCard(3,3), makeCard(3,2), makeCard(1,2), makeCard(3,0) };
+    auto e0 = PokerEval::evaluate(p0, 6);
+    auto e1 = PokerEval::evaluate(p1, 6);
+    assert(e0.category == HandCategory::ThreeOfAKind);
+    assert(e1.category == HandCategory::ThreeOfAKind);
+    assert(e1.score > e0.score);
+}
+
+/**
+ * Verifies pocket pair versus high card on a captured RDR1 Flop hand.
+ */
+static void testCapturedFlopPocketPair() {
+    PokerCard p0[5] = { makeCard(3,2), makeCard(6,1), makeCard(9,3), makeCard(1,1), makeCard(2,2) };
+    PokerCard p1[5] = { makeCard(8,0), makeCard(8,1), makeCard(9,3), makeCard(1,1), makeCard(2,2) };
+    auto e0 = PokerEval::evaluate(p0, 5);
+    auto e1 = PokerEval::evaluate(p1, 5);
+    assert(e0.category == HandCategory::HighCard);
+    assert(e1.category == HandCategory::OnePair);
+    assert(e1.score > e0.score);
+}
+
+/**
+ * Verifies pre-flop two-card evaluation ordering (AA > KK > AK).
+ */
+static void testPreFlopTwoCardOrdering() {
+    PokerCard aa[2] = { makeCard(12,0), makeCard(12,3) };
+    PokerCard kk[2] = { makeCard(11,0), makeCard(11,3) };
+    PokerCard ak[2] = { makeCard(12,0), makeCard(11,3) };
+    auto eAA = PokerEval::evaluate(aa, 2);
+    auto eKK = PokerEval::evaluate(kk, 2);
+    auto eAK = PokerEval::evaluate(ak, 2);
+    assert(eAA.category == HandCategory::OnePair);
+    assert(eKK.category == HandCategory::OnePair);
+    assert(eAK.category == HandCategory::HighCard);
+    assert(eAA.score > eKK.score && eKK.score > eAK.score);
+}
+
+/**
+ * Verifies exact score equality when the five-card board plays for both players.
+ */
+static void testSplitPotExactTie() {
+    PokerCard a[7] = { makeCard(0,0), makeCard(1,1), makeCard(12,0), makeCard(12,1), makeCard(11,0), makeCard(11,1), makeCard(10,2) };
+    PokerCard b[7] = { makeCard(2,2), makeCard(3,3), makeCard(12,0), makeCard(12,1), makeCard(11,0), makeCard(11,1), makeCard(10,2) };
+    auto ea = PokerEval::evaluate(a, 7);
+    auto eb = PokerEval::evaluate(b, 7);
+    assert(ea.category == HandCategory::TwoPair);
+    assert(ea.score == eb.score);
+}
+
+/**
+ * Verifies strict JSON locale loading from lang/ files, error reporting on missing/invalid files,
+ * and explicit missing-key markers without silent fallbacks.
+ */
+static void testI18nJsonLoader() {
+    std::filesystem::path langDir = std::filesystem::path(PROJECT_SOURCE_DIR_W) / L"lang";
+
+    I18n en;
+    assert(en.loadFromFile((langDir / L"en_US.json").wstring()));
+    assert(en.isLoaded());
+    assert(en.get("poker.hand.straight") == L"Straight");
+    assert(en.get("common.chips_suffix") == L" chips");
+    assert(en.get("poker.projected_prefix") == L"Final: ");
+    assert(en.get("poker.badge.you_beat") == L"LOSES TO YOU");
+    assert(en.get("poker.badge.beats_you") == L"BEATS YOU");
+    assert(en.get("poker.badge.tie") == L"TIES YOU");
+    assert(en.get("nonexistent.key") == L"[MISSING: nonexistent.key]");
+
+    I18n pt;
+    assert(pt.loadFromFile((langDir / L"pt_BR.json").wstring()));
+    assert(pt.isLoaded());
+    assert(pt.get("poker.hand.straight") == L"Sequ\u00EAncia");
+    assert(pt.get("common.chips_suffix") == L" fichas");
+    assert(pt.get("poker.badge.you_beat") == L"PERDE PARA VOC\u00CA");
+    assert(pt.get("poker.badge.beats_you") == L"GANHA DE VOC\u00CA");
+    assert(pt.get("poker.badge.tie") == L"EMPATE");
+    assert(pt.get("poker.verdict.best_hand_final") == L"VOC\u00CA VENCE NO FINAL");
+
+    I18n missing;
+    assert(!missing.loadFromFile((langDir / L"xx_YY.json").wstring()));
+    assert(!missing.isLoaded());
+    assert(!missing.lastError().empty());
+
+    I18n broken;
+    assert(!broken.parseJson("{\"k1\": \"unterminated"));
+    assert(!broken.isLoaded());
+    assert(!broken.lastError().empty());
+}
+
+/**
+ * Verifies strict JSON theme loading, hex and rgb/rgba color parsing, and explicit errors.
+ */
+static void testThemeJsonLoader() {
+    ThemeColor c{};
+    assert(Theme::parseColor("#112233", c) && c.a == 255 && c.r == 0x11 && c.g == 0x22 && c.b == 0x33);
+    assert(Theme::parseColor("#80AABBCC", c) && c.a == 0x80 && c.r == 0xAA && c.g == 0xBB && c.b == 0xCC);
+    assert(Theme::parseColor("rgb(10, 20, 30)", c) && c.a == 255 && c.r == 10 && c.g == 20 && c.b == 30);
+    assert(Theme::parseColor("rgba(10, 20, 30, 128)", c) && c.a == 128 && c.r == 10 && c.g == 20 && c.b == 30);
+    assert(Theme::parseColor("rgba(10, 20, 30, 0.5)", c) && c.a == 128 && c.r == 10 && c.g == 20 && c.b == 30);
+    assert(!Theme::parseColor("#12345", c));
+    assert(!Theme::parseColor("rgb(300, 0, 0)", c));
+    assert(!Theme::parseColor("notacolor", c));
+
+    std::filesystem::path themeDir = std::filesystem::path(PROJECT_SOURCE_DIR_W) / L"themes";
+
+    Theme neutral;
+    assert(neutral.loadFromFile((themeDir / L"neutral.json").wstring()));
+    assert(neutral.isLoaded());
+    assert(neutral.palette().panelBg.a == 0xF5);
+    assert(neutral.palette().cardBg.r == 0xFA);
+
+    Theme saloon;
+    assert(saloon.loadFromFile((themeDir / L"saloon.json").wstring()));
+    assert(saloon.isLoaded());
+
+    Theme missing;
+    assert(!missing.loadFromFile((themeDir / L"does_not_exist.json").wstring()));
+    assert(!missing.isLoaded());
+    assert(!missing.lastError().empty());
+
+    Theme incomplete;
+    assert(!incomplete.parseJson("{\"panel.bg\": \"#FF000000\"}"));
+    assert(!incomplete.isLoaded());
+    assert(!incomplete.lastError().empty());
+}
+
+/**
+ * Verifies Blackjack hand evaluation including soft Aces, natural 21, bust, and Hit projection.
+ */
+static void testBlackjackEvaluator() {
+    PlayingCard bj[2] = { makeCard(12, 3), makeCard(11, 2) };
+    auto eBj = BlackjackEval::evaluate(bj, 2);
+    assert(eBj.total == 21 && eBj.isNaturalBlackjack && eBj.isSoft && !eBj.isBust);
+
+    PlayingCard soft18[2] = { makeCard(12, 0), makeCard(5, 1) };
+    auto eSoft = BlackjackEval::evaluate(soft18, 2);
+    assert(eSoft.total == 18 && eSoft.isSoft && !eSoft.isBust && !eSoft.isNaturalBlackjack);
+
+    PlayingCard hard18[3] = { makeCard(12, 0), makeCard(5, 1), makeCard(8, 2) };
+    auto eHard = BlackjackEval::evaluate(hard18, 3);
+    assert(eHard.total == 18 && !eHard.isSoft && !eHard.isBust);
+
+    PlayingCard captured[2] = { makeCard(6, 3), makeCard(7, 2) };
+    auto eHit21 = BlackjackEval::evaluateWithHit(captured, 2, makeCard(2, 1));
+    assert(eHit21.total == 21 && !eHit21.isNaturalBlackjack && !eHit21.isBust);
+
+    auto eBust = BlackjackEval::evaluateWithHit(captured, 2, makeCard(8, 0));
+    assert(eBust.total == 27 && eBust.isBust);
+}
+
+/**
+ * Verifies Liar's Dice table counting and Bluff, Exact (Spot On), and True bid verdicts.
+ */
+static void testLiarsDiceEvaluator() {
+    int table[13] = { 6, 1, 3, 3, 4, 2, 4, 5, 4, 5, 5, 3, 2 };
+    auto exact = LiarsDiceEval::evaluate(table, 13, 3, 4);
+    assert(exact.totalDice == 13);
+    assert(exact.faceCounts[4] == 3);
+    assert(exact.faceCounts[5] == 3);
+    assert(exact.faceCounts[3] == 3);
+    assert(exact.bidActualCount == 3);
+    assert(exact.verdict == BidVerdict::Exact);
+
+    auto bluff = LiarsDiceEval::evaluate(table, 13, 4, 4);
+    assert(bluff.verdict == BidVerdict::Bluff);
+
+    auto trueBid = LiarsDiceEval::evaluate(table, 13, 2, 4);
+    assert(trueBid.verdict == BidVerdict::True);
+
+    auto noBid = LiarsDiceEval::evaluate(table, 13, 0, 0);
+    assert(noBid.verdict == BidVerdict::None && noBid.bestFaceCount == 3);
+}
+
+/**
+ * Runs all PokerEval, BlackjackEval, LiarsDiceEval, I18n, and Theme unit tests.
+ */
+int main() {
+    testRoyalVsStraightFlush();
+    testWheelVsSixHighStraight();
+    testFullHouseFromTwoTrips();
+    testCapturedTurnThreeOfAKind();
+    testCapturedFlopPocketPair();
+    testPreFlopTwoCardOrdering();
+    testSplitPotExactTie();
+    testBlackjackEvaluator();
+    testLiarsDiceEvaluator();
+    testI18nJsonLoader();
+    testThemeJsonLoader();
+    std::cout << "All 11 Easy Gambling unit test suites PASSED!" << std::endl;
+    return 0;
+}

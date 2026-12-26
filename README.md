@@ -1,0 +1,82 @@
+# RDR Easy Gambling (`RDR.EasyGambling.asi`)
+
+Standalone `.asi` plugin (no ScriptHookRDR dependency) for **Red Dead Redemption (PC - Singleplayer)** that displays a clean overlay during gambling minigames to help unlock outfit scraps and challenges without tedious grinding.
+
+## Supported Minigames
+
+- **Poker (Texas Hold'em)**:
+  - Reveals every opponent's hole cards with custom vector-rendered suits and ranks.
+  - Resolves real localized NPC character names directly from RDR1's in-memory `StringTable` (such as Herbert Moon, Landon Ricketts, Lewis Shelton, etc.), chip counts, folded status, and active turn highlighting.
+  - Evaluates Texas Hold'em hands automatically (`One Pair`, `Two Pair`, `Three of a Kind`, `Straight`, `Flush`, `Full House`, etc.) with clear `LOSES TO YOU` / `TIES YOU` / `BEATS YOU` badges against every active opponent.
+  - Optional deck peek (`F6`) to preview upcoming Flop, Turn, and River community cards before they are dealt, automatically projecting each player's final 7-card River hand and outcome from Pre-Flop.
+- **Blackjack**:
+  - Reveals the dealer's face-down hole card and exact hand total (including soft Aces, Blackjack, and Bust).
+  - Evaluates your hand (and split hands) with clear live outcome comparison against the dealer.
+  - Optional deck peek (`F6`) displays the next five cards in the deck and calculates your exact projected total if you Hit (including whether hitting makes 21 or busts).
+- **Liar's Dice**:
+  - Reveals every seated opponent's hidden dice cup with custom vector-rendered dice pips (`1` through `6`) and real localized NPC character names.
+  - Displays exact per-face counts across the entire table, highlighting the currently bid face.
+  - Automatically classifies the active bid as `BLUFF! CALL BLUFF`, `EXACT! CALL SPOT ON`, or `TRUE - RAISE THE BID`.
+
+## Shared Features
+
+- **Strict JSON localization (i18n)** loading strings directly from `RDR.EasyGambling\lang\<locale>.json` (`en_US.json` and `pt_BR.json` included).
+- **Strict JSON theming** loading colors (`#RRGGBB`, `#AARRGGBB`, `rgb(...)`, `rgba(...)`) directly from `RDR.EasyGambling\themes\<theme>.json` (`neutral.json` and `saloon.json` included).
+- **Per-minigame toggles** via `[Games]` in `RDR.EasyGambling.ini` (`EnablePoker`, `EnableBlackjack`, `EnableLiarsDice`).
+
+---
+
+## Installation
+
+1. Make sure you have an **ASI Loader** installed in the game directory (for example, `bink2w64.dll` ASI Loader or `dinput8.dll` from [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader)).
+2. Copy `RDR.EasyGambling.asi` and the `RDR.EasyGambling\` folder into your Red Dead Redemption root folder alongside `RDR.exe`:
+   ```
+   C:\Program Files (x86)\Steam\steamapps\common\Red Dead Redemption\
+   ├── RDR.EasyGambling.asi
+   └── RDR.EasyGambling\
+       ├── lang\
+       │   ├── en_US.json
+       │   └── pt_BR.json
+       └── themes\
+           ├── neutral.json
+           └── saloon.json
+   ```
+3. Launch the game and sit down at a supported table. The overlay appears automatically when seated and hides automatically when you leave the table or Alt-Tab out of the game.
+
+---
+
+## Controls, Configuration, Localization & Themes
+
+- **`F5`**: Show or hide the overlay.
+- **`F6`**: Toggle peeking upcoming cards (Poker community board / Blackjack shoe).
+
+On first launch, the plugin generates `RDR.EasyGambling.ini` next to `RDR.EasyGambling.asi`.
+
+- **Language (`Language=en_US`)**: Loads `RDR.EasyGambling\lang\<Language>.json` (`en_US`, `pt_BR`, or any custom `<locale>.json`). Missing keys render explicitly as `[MISSING: <key>]`.
+- **Theme (`Theme=neutral`)**: Loads `RDR.EasyGambling\themes\<Theme>.json` (`neutral`, `saloon`, or any custom `<theme>.json`). Colors accept `#RRGGBB`, `#AARRGGBB`, `rgb(r, g, b)`, or `rgba(r, g, b, a)` (alpha as `0..255` or `0.0..1.0`).
+- **Strict validation**: If a configured locale or theme file is missing, malformed, or missing a required color key, the plugin logs the exact diagnostic to `RDR.EasyGambling.log` and displays an error banner on the overlay instead of silently falling back.
+- **Layout**: Anchor position (`top-left` by default, or `top-right`, `bottom-left`, `bottom-right`), UI scale, margins, and hotkey virtual-key codes are configurable in `RDR.EasyGambling.ini`.
+
+---
+
+## Building from Source
+
+Requires **Visual Studio 2022** (C++ Desktop / Build Tools) and **CMake**:
+
+```powershell
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+cmake --build build --config Release
+```
+
+The compiled plugin along with `RDR.EasyGambling\lang\` and `RDR.EasyGambling\themes\` are output to `build\Release\`.
+
+---
+
+## Architecture Overview
+
+- `src/core/`: Shared RAGE engine reader (`RdrEngine`), click-through GDI+ layered overlay host (`OverlayHost`), shared vector drawing primitives (`DrawPrimitives` for cards and dice), strict JSON `I18n` and `Theme` loaders, INI configuration, and the `IGamblingGame` module interface.
+- `src/games/poker/`: Self-contained `poker01` reader, 2-to-7 card evaluator, and panel renderer.
+- `src/games/blackjack/`: Self-contained `blackjack01` reader, soft/hard Ace evaluator with Hit projection, and panel renderer.
+- `src/games/liars_dice/`: Self-contained `liarsdice` reader, table dice counter and bid classifier, and panel renderer.
+- Uses unique `.text` AOB signatures for `rage::scrThread::sm_Threads`, actor handle/enum tables, and `g_StringTableManager`, reading memory purely read-only under SEH (`__try`/`__except`) with runtime structural validation.
+- Renders a click-through square-cornered layered window using `UpdateLayeredWindow` and GDI+ so it does not interfere with DirectX 12, DLSS/FSR, Frame Generation, HDR, or Steam/Social Club overlays.
