@@ -29,10 +29,11 @@ Standalone `.asi` plugin (no ScriptHookRDR dependency) for **Red Dead Redemption
 ## Installation
 
 1. Make sure you have an **ASI Loader** installed in the game directory (for example, `bink2w64.dll` ASI Loader or `dinput8.dll` from [Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader)).
-2. Copy `RDR.EasyGambling.asi` and the `RDR.EasyGambling\` folder into your Red Dead Redemption root folder alongside `RDR.exe`:
+2. Download `RDR.EasyGambling-windows-x64.zip` from the [Releases](https://github.com/leonardokr/rdr-easy-gambling-mod/releases) page and extract its contents directly into your Red Dead Redemption root folder alongside `RDR.exe`:
    ```
    C:\Program Files (x86)\Steam\steamapps\common\Red Dead Redemption\
    ├── RDR.EasyGambling.asi
+   ├── RDR.EasyGambling.ini
    └── RDR.EasyGambling\
        ├── lang\
        │   ├── en_US.json
