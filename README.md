@@ -12,7 +12,7 @@ Standalone `.asi` plugin (no ScriptHookRDR dependency) for **Red Dead Redemption
 - **Blackjack**:
   - Reveals the dealer's face-down hole card and exact hand total (including soft Aces, Blackjack, and Bust).
   - Evaluates your hand (and split hands) with clear live outcome comparison against the dealer.
-  - Optional deck peek (`F6`) displays the next five cards in the deck and calculates your exact projected total if you Hit (including whether hitting makes 21 or busts).
+  - Optional full-table oracle (`F6`): simulates RDR1's exact deterministic NPC AI and dealer rules (`<= 16` hits, `>= 17` stands) to preview your upcoming starting hand and optimal bet (`BET MAX` vs `BET MIN`) before betting, lock the next 5 deck cards to your exact turn regardless of preceding NPCs, and recommend the exact winning move (`STAND`, `HIT`, `DOUBLE`, `SPLIT`, or `INSURANCE`).
 - **Liar's Dice**:
   - Reveals every seated opponent's hidden dice cup with custom vector-rendered dice pips (`1` through `6`) and real localized NPC character names.
   - Displays exact per-face counts across the entire table, highlighting the currently bid face.

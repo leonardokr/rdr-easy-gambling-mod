@@ -18,15 +18,15 @@ struct BlackjackHand {
 };
 
 /**
- * Snapshot of the active RDR1 Blackjack table state extracted from blackjack01.
- *
- * dealerHand includes both the face-down hole card (index 0) and face-up cards.
- * playerHands[0] is the primary hand; playerHands[1] is populated when split.
- * nextDeckCards holds up to 5 upcoming cards in deck order starting at deckNextIdx.
+ * Snapshot of the active RDR1 Blackjack table state extracted from blackjack01,
+ * including full-table deterministic oracle predictions across all seats and phases.
  */
 struct BlackjackTableState {
     bool inBlackjackGame = false;
     bool isHumanTurn = false;
+    int gamePhase = 0;
+    int curSeat = 0;
+    int humanSeat = 0;
     int activeHandIndex = 0;
     int humanChips = 0;
     int dealerChips = 0;
@@ -37,14 +37,18 @@ struct BlackjackTableState {
 
     int nextDeckCount = 0;
     PlayingCard nextDeckCards[5];
+
+    BlackjackOracleResult oracle;
 };
 
 /**
  * Blackjack minigame module (blackjack01) implementing IGamblingGame.
  *
  * Reveals the dealer's hidden hole card, evaluates hard/soft hand totals for the
- * dealer and player (including split hands), previews upcoming deck cards with F6
- * including exact next-Hit projections, and renders a fixed-layout overlay panel.
+ * dealer and player (including split hands), runs an exact deterministic simulation
+ * of RDR1's NPC AI and Dealer rules to predict pre-bet outcomes, lock in your exact
+ * turn cards before preceding NPCs act, and recommend optimal Stand/Hit/Double/Split
+ * plays with F6 Peek enabled.
  */
 class BlackjackGame final : public IGamblingGame {
 public:

@@ -209,6 +209,155 @@ static void testBlackjackEvaluator() {
 }
 
 /**
+ * Verifies the exact RDR1 blackjack01 deterministic AI and full-table oracle across:
+ * 1) Live-captured table where standing on 13 wins because Seat 1 doubles and Dealer busts;
+ * 2) Pre-bet full-round prediction with an NPC acting before the human seat;
+ * 3) Double Down 2x recommendation, Pair Split simulation, and Ace-upcard Insurance detection.
+ */
+static void testBlackjackOracleSimulator() {
+    auto fillDeck = [](BlackjackSimInput& in, std::initializer_list<PlayingCard> prefix) {
+        int idx = 0;
+        for (const auto& c : prefix) {
+            if (idx < 52) in.deck[idx++] = c;
+        }
+        while (idx < 52) {
+            in.deck[idx++] = makeCard(0, 0);
+        }
+    };
+
+    {
+        BlackjackSimInput live{};
+        live.gamePhase = 2;
+        live.firstSeat = 0;
+        live.curSeat = 0;
+        live.humanSeat = 0;
+        live.minBet = 2;
+        live.deckNextIdx = 8;
+        fillDeck(live, {
+            makeCard(5, 0), makeCard(4, 0), makeCard(7, 3), makeCard(8, 1),
+            makeCard(4, 1), makeCard(3, 0), makeCard(5, 2), makeCard(2, 0),
+            makeCard(11, 3), makeCard(11, 0), makeCard(3, 1), makeCard(12, 2), makeCard(0, 3)
+        });
+        live.dealerNumCards = 2;
+        live.dealerCards[0] = makeCard(8, 1);
+        live.dealerCards[1] = makeCard(2, 0);
+
+        for (int s = 0; s < 3; ++s) {
+            live.seats[s].occupied = true;
+            live.seats[s].participating = true;
+            live.seats[s].chips = 260;
+            live.seats[s].numActiveHands = 1;
+            live.seats[s].curHandIdx = 0;
+            live.seats[s].numCards[0] = 2;
+            live.seats[s].bet[0] = 20;
+        }
+        live.seats[0].cards[0][0] = makeCard(5, 0);
+        live.seats[0].cards[0][1] = makeCard(4, 1);
+        live.seats[1].cards[0][0] = makeCard(4, 0);
+        live.seats[1].cards[0][1] = makeCard(3, 0);
+        live.seats[2].cards[0][0] = makeCard(7, 3);
+        live.seats[2].cards[0][1] = makeCard(5, 2);
+
+        auto orc = BlackjackEval::solveTable(live);
+        assert(orc.valid);
+        assert(orc.isHumanTurn);
+        assert(orc.bestAction == BlackjackAction::Stand);
+        assert(orc.bestOutcome == BlackjackOutcome::Win);
+        assert(orc.bestNetHalfUnits == 2);
+        assert(orc.bestDealerFinalTotal == 24 && orc.bestDealerBusts);
+    }
+
+    {
+        BlackjackSimInput preBet{};
+        preBet.gamePhase = 0;
+        preBet.firstSeat = 0;
+        preBet.curSeat = 0;
+        preBet.humanSeat = 1;
+        preBet.minBet = 2;
+        preBet.deckNextIdx = 0;
+        for (int s = 0; s < 2; ++s) {
+            preBet.seats[s].occupied = true;
+            preBet.seats[s].participating = true;
+            preBet.seats[s].chips = 200;
+        }
+        fillDeck(preBet, {
+            makeCard(4, 0), makeCard(3, 1), makeCard(8, 2),
+            makeCard(2, 3), makeCard(4, 2), makeCard(6, 0),
+            makeCard(8, 0), makeCard(8, 3), makeCard(7, 1)
+        });
+
+        auto orc = BlackjackEval::solveTable(preBet);
+        assert(orc.valid && orc.isPreBet);
+        assert(orc.previewHumanEval.total == 11);
+        assert(orc.previewDealerEval.total == 18);
+        assert(orc.yourTurnDeckIdx == 7);
+        assert(orc.yourTurnNextCards[0].rank == 8);
+        assert(orc.bestAction == BlackjackAction::Double);
+        assert(orc.bestOutcome == BlackjackOutcome::Win);
+        assert(orc.bestNetHalfUnits == 4);
+        assert(orc.bestHumanNextTotal == 21);
+        assert(orc.bestDealerFinalTotal == 18);
+    }
+
+    {
+        BlackjackSimInput ins{};
+        ins.gamePhase = 1;
+        ins.firstSeat = 0;
+        ins.curSeat = 0;
+        ins.humanSeat = 0;
+        ins.deckNextIdx = 4;
+        ins.dealerNumCards = 2;
+        ins.dealerCards[0] = makeCard(11, 0);
+        ins.dealerCards[1] = makeCard(12, 3);
+        ins.seats[0].occupied = true;
+        ins.seats[0].participating = true;
+        ins.seats[0].chips = 100;
+        ins.seats[0].numActiveHands = 1;
+        ins.seats[0].numCards[0] = 2;
+        ins.seats[0].bet[0] = 10;
+        ins.seats[0].cards[0][0] = makeCard(8, 0);
+        ins.seats[0].cards[0][1] = makeCard(7, 1);
+        fillDeck(ins, { makeCard(8, 0), makeCard(11, 0), makeCard(7, 1), makeCard(12, 3), makeCard(1, 0) });
+
+        auto orc = BlackjackEval::solveTable(ins);
+        assert(orc.valid && orc.isInsurance);
+        assert(orc.dealerHasNaturalBlackjack);
+        assert(!orc.humanHasNaturalBlackjack);
+        assert(orc.bestOutcome == BlackjackOutcome::Lose);
+    }
+
+    {
+        BlackjackSimInput sp{};
+        sp.gamePhase = 2;
+        sp.firstSeat = 0;
+        sp.curSeat = 0;
+        sp.humanSeat = 0;
+        sp.deckNextIdx = 4;
+        sp.dealerNumCards = 2;
+        sp.dealerCards[0] = makeCard(8, 1);
+        sp.dealerCards[1] = makeCard(7, 0);
+        sp.seats[0].occupied = true;
+        sp.seats[0].participating = true;
+        sp.seats[0].chips = 100;
+        sp.seats[0].numActiveHands = 1;
+        sp.seats[0].numCards[0] = 2;
+        sp.seats[0].bet[0] = 10;
+        sp.seats[0].cards[0][0] = makeCard(12, 0);
+        sp.seats[0].cards[0][1] = makeCard(12, 3);
+        fillDeck(sp, {
+            makeCard(12, 0), makeCard(8, 1), makeCard(12, 3), makeCard(7, 0),
+            makeCard(10, 2), makeCard(11, 1)
+        });
+
+        auto orc = BlackjackEval::solveTable(sp);
+        assert(orc.valid);
+        assert(orc.bestAction == BlackjackAction::Split);
+        assert(orc.bestOutcome == BlackjackOutcome::Win);
+        assert(orc.bestNetHalfUnits == 4);
+    }
+}
+
+/**
  * Verifies Liar's Dice table counting and Bluff, Exact (Spot On), and True bid verdicts.
  */
 static void testLiarsDiceEvaluator() {
@@ -243,9 +392,10 @@ int main() {
     testPreFlopTwoCardOrdering();
     testSplitPotExactTie();
     testBlackjackEvaluator();
+    testBlackjackOracleSimulator();
     testLiarsDiceEvaluator();
     testI18nJsonLoader();
     testThemeJsonLoader();
-    std::cout << "All 11 Easy Gambling unit test suites PASSED!" << std::endl;
+    std::cout << "All 12 Easy Gambling unit test suites PASSED!" << std::endl;
     return 0;
 }
