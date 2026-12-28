@@ -4,6 +4,8 @@
 #include <cstddef>
 #include <string>
 
+#include "core/rdr_input.hpp"
+
 /**
  * Shared read-only RAGE engine reader for Red Dead Redemption (PC x64).
  *
@@ -26,9 +28,20 @@ public:
     bool init();
 
     /**
+     * Releases any native input hooks cleanly prior to DLL unload.
+     */
+    void shutdown();
+
+    /**
      * Returns true if sm_Threads has been resolved.
      */
     bool isInitialized() const { return m_smThreadsAddr != 0; }
+
+    /**
+     * Accesses the shared native RDR1 input reader and action injector.
+     */
+    RdrInput& input() { return m_input; }
+    const RdrInput& input() const { return m_input; }
 
     /**
      * Locates an active script thread matching progHash with at least minStackSlots slots,
@@ -54,4 +67,5 @@ private:
     uintptr_t m_actorEnumTableAddr = 0;
     uintptr_t m_actorEnumCountAddr = 0;
     uintptr_t m_stringTableMgrAddr = 0;
+    RdrInput m_input;
 };

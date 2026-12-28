@@ -30,6 +30,28 @@ public:
     virtual bool poll(const RdrEngine& engine) = 0;
 
     /**
+     * Preferred worker-thread polling interval in milliseconds while this game is active.
+     */
+    virtual int preferredPollIntervalMs() const { return 50; }
+
+    /**
+     * Handles the secondary hotkey (F6 by default) while this minigame is active.
+     * Defaults to toggling card peeking for card games.
+     */
+    virtual void onSecondaryHotkey(ModConfig& cfg) {
+        cfg.showNextBoardCards = !cfg.showNextBoardCards;
+    }
+
+    /**
+     * Optional high-frequency assist hook invoked after poll() while the game window is focused.
+     */
+    virtual void tickAssist(const ModConfig& cfg, bool isGameFocused, RdrEngine& engine) {
+        (void)cfg;
+        (void)isGameFocused;
+        (void)engine;
+    }
+
+    /**
      * Computes a 64-bit hash of the visible game state and relevant config toggles
      * so OverlayHost only redraws when visible content changes.
      */

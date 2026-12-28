@@ -15,6 +15,8 @@
 #include "games/poker/poker_game.hpp"
 #include "games/blackjack/blackjack_game.hpp"
 #include "games/liars_dice/liars_dice_game.hpp"
+#include "games/five_finger_fillet/fillet_game.hpp"
+#include "games/horseshoes/horseshoes_game.hpp"
 
 namespace {
 
@@ -86,9 +88,12 @@ DWORD WINAPI WorkerThreadProc(LPVOID) {
     games.push_back(std::make_unique<PokerGame>());
     games.push_back(std::make_unique<BlackjackGame>());
     games.push_back(std::make_unique<LiarsDiceGame>());
+    games.push_back(std::make_unique<FiveFingerFilletGame>());
+    games.push_back(std::make_unique<HorseshoesGame>());
 
     bool prevToggleDown = false;
     bool prevPeekDown   = false;
+    IGamblingGame* lastActiveGame = nullptr;
 
     while (g_running.load()) {
         bool forceRedraw = false;
@@ -98,6 +103,7 @@ DWORD WINAPI WorkerThreadProc(LPVOID) {
         if (fg) GetWindowThreadProcessId(fg, &fgPid);
         bool isOurGameFocused = (fgPid == GetCurrentProcessId());
 
+        bool secondaryPressed = false;
         if (isOurGameFocused) {
             if (cfg.toggleKey > 0) {
                 bool down = (GetAsyncKeyState(cfg.toggleKey) & 0x8000) != 0;
@@ -110,7 +116,7 @@ DWORD WINAPI WorkerThreadProc(LPVOID) {
             if (cfg.peekDeckKey > 0) {
                 bool down = (GetAsyncKeyState(cfg.peekDeckKey) & 0x8000) != 0;
                 if (down && !prevPeekDown) {
-                    cfg.showNextBoardCards = !cfg.showNextBoardCards;
+                    secondaryPressed = true;
                     forceRedraw = true;
                 }
                 prevPeekDown = down;
@@ -120,7 +126,7 @@ DWORD WINAPI WorkerThreadProc(LPVOID) {
             prevPeekDown = false;
         }
 
-        const IGamblingGame* activeGame = nullptr;
+        IGamblingGame* activeGame = nullptr;
         for (const auto& game : games) {
             if (game->isEnabled(cfg) && game->poll(engine)) {
                 activeGame = game.get();
@@ -128,11 +134,34 @@ DWORD WINAPI WorkerThreadProc(LPVOID) {
             }
         }
 
+        if (secondaryPressed) {
+            if (activeGame) {
+                activeGame->onSecondaryHotkey(cfg);
+            } else {
+                cfg.showNextBoardCards = !cfg.showNextBoardCards;
+            }
+        }
+
+        if (activeGame != lastActiveGame) {
+            cfg.filletAutoPress = false;
+            cfg.horseshoesAutoRelease = false;
+            lastActiveGame = activeGame;
+            forceRedraw = true;
+        }
+
+        if (activeGame) {
+            engine.input().refreshBindingsIfDue();
+            activeGame->tickAssist(cfg, isOurGameFocused, engine);
+        }
+        engine.input().tickFallbackRelease();
+
         overlay.tick(activeGame, cfg, i18n, theme, forceRedraw);
 
-        Sleep(activeGame ? 50 : 250);
+        int sleepMs = activeGame ? activeGame->preferredPollIntervalMs() : 250;
+        Sleep(static_cast<DWORD>(sleepMs));
     }
 
+    engine.shutdown();
     overlay.shutdown();
     return 0;
 }

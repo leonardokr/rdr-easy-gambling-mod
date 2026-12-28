@@ -5,8 +5,11 @@
 #include "games/poker/poker_eval.hpp"
 #include "games/blackjack/blackjack_eval.hpp"
 #include "games/liars_dice/liars_dice_eval.hpp"
+#include "games/five_finger_fillet/fillet_eval.hpp"
+#include "games/horseshoes/horseshoes_eval.hpp"
 #include "core/i18n.hpp"
 #include "core/theme.hpp"
+#include "core/rdr_input.hpp"
 
 /**
  * Constructs a PokerCard from rank (0=2..12=A) and suit (0=Clubs..3=Spades).
@@ -381,7 +384,105 @@ static void testLiarsDiceEvaluator() {
 }
 
 /**
- * Runs all PokerEval, BlackjackEval, LiarsDiceEval, I18n, and Theme unit tests.
+ * Verifies Five Finger Fillet sequence queue wrapping, timer normalization, and cadence bounds.
+ */
+static void testFiveFingerFilletEvaluator() {
+    FilletState st;
+    st.active = true;
+    st.playerTurn = true;
+    st.roundActive = true;
+    st.totalLaps = 2;
+    st.currentLap = 0;
+    st.currentStep = 2;
+    st.timeRemainingSec = 10.0f;
+    st.timeLimitSec = 20.0f;
+    st.sequence = {
+        FilletButton::Key1,
+        FilletButton::Key2,
+        FilletButton::Key1,
+        FilletButton::Key3
+    };
+
+    assert(FilletEval::mapScriptCode(0) == FilletButton::Key1);
+    assert(FilletEval::mapScriptCode(3) == FilletButton::Key2);
+    assert(FilletEval::mapScriptCode(2) == FilletButton::Key3);
+    assert(FilletEval::mapScriptCode(1) == FilletButton::Key4);
+
+    auto q = FilletEval::buildUpcomingQueue(st, 6);
+    assert(q.size() == 6);
+    assert(q[0] == FilletButton::Key1);
+    assert(q[1] == FilletButton::Key3);
+    assert(q[2] == FilletButton::Key1);
+    assert(q[3] == FilletButton::Key2);
+    assert(q[4] == FilletButton::Key1);
+    assert(q[5] == FilletButton::Key3);
+
+    float tn = FilletEval::normalizedTimeRemaining(st);
+    assert(tn > 0.49f && tn < 0.51f);
+
+    uint64_t delay = FilletEval::recommendedAutoPressDelayMs(st);
+    assert(delay >= 195 && delay <= 235);
+
+    FilletState lastStep = st;
+    lastStep.currentStep = static_cast<int>(st.sequence.size());
+    uint64_t lastDelay = FilletEval::recommendedAutoPressDelayMs(lastStep);
+    assert(lastDelay >= 215 && lastDelay <= 235);
+}
+
+/**
+ * Verifies Horseshoes stake alignment classification and Ringer Auto-Release crossing detection.
+ */
+static void testHorseshoesEvaluator() {
+    assert(HorseshoesEval::classifyAim(0.0f, 1.25f) == HorseshoeAimStatus::Aligned);
+    assert(HorseshoesEval::classifyAim(-3.5f, 1.25f) == HorseshoeAimStatus::AimRight);
+    assert(HorseshoesEval::classifyAim(4.0f, 1.25f) == HorseshoeAimStatus::AimLeft);
+
+    assert(HorseshoesEval::classifyPower(false, 0.69f, 0.0f, 0.64f, 0.74f) == HorseshoePowerStatus::Idle);
+    assert(HorseshoesEval::classifyPower(true, 0.69f, 1.2f, 0.64f, 0.74f) == HorseshoePowerStatus::BuildSwing);
+    assert(HorseshoesEval::classifyPower(true, 0.45f, 3.0f, 0.64f, 0.74f) == HorseshoePowerStatus::Short);
+    assert(HorseshoesEval::classifyPower(true, 0.69f, 3.0f, 0.64f, 0.74f) == HorseshoePowerStatus::Ringer);
+    assert(HorseshoesEval::classifyPower(true, 0.85f, 3.0f, 0.64f, 0.74f) == HorseshoePowerStatus::Long);
+
+    float ideal11 = HorseshoesEval::solveIdealRingerPower(11.60f, 3.10f);
+    assert(ideal11 > 0.655f && ideal11 < 0.675f);
+    float idealFar = HorseshoesEval::solveIdealRingerPower(12.20f, 3.10f);
+    assert(idealFar > ideal11);
+
+    assert(!HorseshoesEval::shouldTriggerAutoRelease(true, true, true, 0.70f, 0.60f, -1.5f, 11.60f, 0.70f));
+    assert(!HorseshoesEval::shouldTriggerAutoRelease(true, true, false, 0.58f, 0.62f, 3.10f, 11.60f, 0.70f));
+    assert(!HorseshoesEval::shouldTriggerAutoRelease(true, true, true, 0.58f, 0.62f, 1.5f, 11.60f, 0.70f));
+    assert(HorseshoesEval::shouldTriggerAutoRelease(true, true, true, 0.58f, 0.62f, 3.10f, 11.60f, 0.70f));
+    assert(!HorseshoesEval::shouldTriggerAutoRelease(true, true, true, 0.20f, 0.30f, 3.10f, 11.60f, 0.70f));
+}
+
+/**
+ * Verifies RdrInput gamepad bitmask mapping and keyboard/mouse/gamepad badge formatting.
+ */
+static void testRdrInputFormatting() {
+    assert(RdrInputFormat::padCodeToIoPadMask(0x00) == 0x00000040u);
+    assert(RdrInputFormat::padCodeToIoPadMask(0x01) == 0x00000020u);
+    assert(RdrInputFormat::padCodeToIoPadMask(0x03) == 0x00000010u);
+    assert(RdrInputFormat::padCodeToIoPadMask(0x02) == 0x00000080u);
+    assert(RdrInputFormat::padCodeToIoPadMask(0x11) == 0x00000002u);
+    assert(RdrInputFormat::padCodeToAnalogOffset(0x11) == 0x1Eu);
+    assert(RdrInputFormat::padCodeToAnalogOffset(0x00) == 0u);
+
+    assert(RdrInputFormat::formatGamepadCode(0x00) == L"A");
+    assert(RdrInputFormat::formatGamepadCode(0x01) == L"B");
+    assert(RdrInputFormat::formatGamepadCode(0x03) == L"X");
+    assert(RdrInputFormat::formatGamepadCode(0x02) == L"Y");
+    assert(RdrInputFormat::formatGamepadCode(0x11) == L"RT");
+
+    assert(RdrInputFormat::formatKeyboardMouseCode(2, 0x39) == L"SPC");
+    assert(RdrInputFormat::formatKeyboardMouseCode(2, 0x4F) == L"N1");
+    assert(RdrInputFormat::formatKeyboardMouseCode(3, 0) == L"LMB");
+    assert(RdrInputFormat::formatKeyboardMouseCode(3, 1) == L"RMB");
+    assert(std::string(RdrInputFormat::actionName(GameAction::HorseshoesRelease)) == "@HORSESHOES.RELEASE");
+    assert(std::string(RdrInputFormat::actionName(GameAction::FilletButtonA)) == "@FIVE_FINGER.A_BUTTON");
+}
+
+/**
+ * Runs all PokerEval, BlackjackEval, LiarsDiceEval, FilletEval, HorseshoesEval, RdrInput, I18n, and Theme unit tests.
  */
 int main() {
     testRoyalVsStraightFlush();
@@ -394,8 +495,11 @@ int main() {
     testBlackjackEvaluator();
     testBlackjackOracleSimulator();
     testLiarsDiceEvaluator();
+    testFiveFingerFilletEvaluator();
+    testHorseshoesEvaluator();
+    testRdrInputFormatting();
     testI18nJsonLoader();
     testThemeJsonLoader();
-    std::cout << "All 12 Easy Gambling unit test suites PASSED!" << std::endl;
+    std::cout << "All 15 Easy Gambling unit test suites PASSED!" << std::endl;
     return 0;
 }

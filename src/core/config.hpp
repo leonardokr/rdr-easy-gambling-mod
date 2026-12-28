@@ -20,7 +20,11 @@ struct ModConfig {
     bool enablePoker = true;
     bool enableBlackjack = true;
     bool enableLiarsDice = true;
+    bool enableFiveFingerFillet = true;
+    bool enableHorseshoes = true;
     bool showNextBoardCards = false;
+    bool filletAutoPress = false;
+    bool horseshoesAutoRelease = false;
     bool showHandStrength = true;
     bool showFoldedPlayers = true;
     bool showPotAndBoard = true;
@@ -74,6 +78,8 @@ struct ModConfig {
           << "EnablePoker=1\n"
           << "EnableBlackjack=1\n"
           << "EnableLiarsDice=1\n"
+          << "EnableFiveFingerFillet=1\n"
+          << "EnableHorseshoes=1\n"
           << "\n"
           << "[Hotkeys]\n"
           << "; F5 (0x74) toggles the overlay on/off\n"
@@ -165,6 +171,8 @@ struct ModConfig {
         enablePoker = GetPrivateProfileIntW(L"Games", L"EnablePoker", 1, iniPath.c_str()) != 0;
         enableBlackjack = GetPrivateProfileIntW(L"Games", L"EnableBlackjack", 1, iniPath.c_str()) != 0;
         enableLiarsDice = GetPrivateProfileIntW(L"Games", L"EnableLiarsDice", 1, iniPath.c_str()) != 0;
+        enableFiveFingerFillet = GetPrivateProfileIntW(L"Games", L"EnableFiveFingerFillet", 1, iniPath.c_str()) != 0;
+        enableHorseshoes = GetPrivateProfileIntW(L"Games", L"EnableHorseshoes", 1, iniPath.c_str()) != 0;
 
         toggleKey = parseIntOrHex(getStr(L"Hotkeys", L"ToggleKey", L"0x74"), VK_F5);
         peekDeckKey = parseIntOrHex(getStr(L"Hotkeys", L"PeekDeckKey", L"0x75"), VK_F6);

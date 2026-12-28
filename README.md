@@ -17,12 +17,18 @@ Standalone `.asi` plugin (no ScriptHookRDR dependency) for **Red Dead Redemption
   - Reveals every seated opponent's hidden dice cup with custom vector-rendered dice pips (`1` through `6`) and real localized NPC character names.
   - Displays exact per-face counts across the entire table, highlighting the currently bid face.
   - Automatically classifies the active bid as `BLUFF! CALL BLUFF`, `EXACT! CALL SPOT ON`, or `TRUE - RAISE THE BID`.
+- **Five Finger Fillet**:
+  - Live teleprompter reading RDR1's exact bet-tier finger button sequence, dynamically displaying your live configured PC keybinds or gamepad buttons (`A/B/X/Y`) with the current key highlighted alongside the next 5 upcoming keys, lap progress, and round timer bar.
+  - Optional device-agnostic **Auto-Press** assisted rhythm checkbox right inside the overlay (`F6`) using native RDR1 action injection, automatically reset when leaving the table.
+- **Horseshoes**:
+  - Precision horizontal stake-alignment level (`0.0°` green center line), enlarged ballistic Ringer release meter calibrated from live stake distance and arm swing velocity, live score, and closest horseshoe distances in cm.
+  - Optional device-agnostic **Auto-Release** checkbox right inside the overlay (`F6`) that waits for a full backswing + forward throw momentum and triggers native `@HORSESHOES.RELEASE` on the exact ballistic Ringer sweet spot.
 
 ## Shared Features
 
 - **Strict JSON localization (i18n)** loading strings directly from `RDR.EasyGambling\lang\<locale>.json` (`en_US.json` and `pt_BR.json` included).
 - **Strict JSON theming** loading colors (`#RRGGBB`, `#AARRGGBB`, `rgb(...)`, `rgba(...)`) directly from `RDR.EasyGambling\themes\<theme>.json` (`neutral.json` and `saloon.json` included).
-- **Per-minigame toggles** via `[Games]` in `RDR.EasyGambling.ini` (`EnablePoker`, `EnableBlackjack`, `EnableLiarsDice`).
+- **Per-minigame toggles** via `[Games]` in `RDR.EasyGambling.ini` (`EnablePoker`, `EnableBlackjack`, `EnableLiarsDice`, `EnableFiveFingerFillet`, `EnableHorseshoes`).
 
 ---
 
@@ -49,7 +55,7 @@ Standalone `.asi` plugin (no ScriptHookRDR dependency) for **Red Dead Redemption
 ## Controls, Configuration, Localization & Themes
 
 - **`F5`**: Show or hide the overlay.
-- **`F6`**: Toggle peeking upcoming cards (Poker community board / Blackjack shoe).
+- **`F6`**: Context-sensitive toggle — peek upcoming cards in Poker / Blackjack, or toggle the **Auto-Press** / **Auto-Release** checkbox in Five Finger Fillet / Horseshoes.
 
 On first launch, the plugin generates `RDR.EasyGambling.ini` next to `RDR.EasyGambling.asi`.
 
@@ -75,9 +81,11 @@ The compiled plugin along with `RDR.EasyGambling\lang\` and `RDR.EasyGambling\th
 
 ## Architecture Overview
 
-- `src/core/`: Shared RAGE engine reader (`RdrEngine`), click-through GDI+ layered overlay host (`OverlayHost`), shared vector drawing primitives (`DrawPrimitives` for cards and dice), strict JSON `I18n` and `Theme` loaders, INI configuration, and the `IGamblingGame` module interface.
+- `src/core/`: Shared RAGE engine reader (`RdrEngine`), native live keybind/controller reader and action injector (`RdrInput`), click-through GDI+ layered overlay host (`OverlayHost`), shared vector drawing primitives (`DrawPrimitives`), strict JSON `I18n` and `Theme` loaders, INI configuration, and the `IGamblingGame` module interface.
 - `src/games/poker/`: Self-contained `poker01` reader, 2-to-7 card evaluator, and panel renderer.
-- `src/games/blackjack/`: Self-contained `blackjack01` reader, soft/hard Ace evaluator with Hit projection, and panel renderer.
+- `src/games/blackjack/`: Self-contained `blackjack01` reader, full-table deterministic oracle simulator, and panel renderer.
 - `src/games/liars_dice/`: Self-contained `liarsdice` reader, table dice counter and bid classifier, and panel renderer.
+- `src/games/five_finger_fillet/`: Self-contained Five Finger Fillet sequence reader, teleprompter renderer, and native assisted rhythm driver.
+- `src/games/horseshoes/`: Self-contained Horseshoes alignment/ballistic Ringer solver, live meter renderer, and native auto-release driver.
 - Uses unique `.text` AOB signatures for `rage::scrThread::sm_Threads`, actor handle/enum tables, and `g_StringTableManager`, reading memory purely read-only under SEH (`__try`/`__except`) with runtime structural validation.
 - Renders a click-through square-cornered layered window using `UpdateLayeredWindow` and GDI+ so it does not interfere with DirectX 12, DLSS/FSR, Frame Generation, HDR, or Steam/Social Club overlays.

@@ -358,7 +358,15 @@ bool RdrEngine::init() {
     findActorEnumTable(text, m_actorEnumTableAddr, m_actorEnumCountAddr);
     m_stringTableMgrAddr = findStringTableManager(text);
 
+    if (m_smThreadsAddr != 0) {
+        m_input.init();
+    }
+
     return m_smThreadsAddr != 0;
+}
+
+void RdrEngine::shutdown() {
+    m_input.shutdown();
 }
 
 bool RdrEngine::copyScriptStack(

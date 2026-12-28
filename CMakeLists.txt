@@ -13,11 +13,14 @@ add_library(RDR_EasyGambling SHARED
     src/core/i18n.cpp
     src/core/theme.cpp
     src/core/rdr_engine.cpp
+    src/core/rdr_input.cpp
     src/core/draw_primitives.cpp
     src/core/overlay_host.cpp
     src/games/poker/poker_game.cpp
     src/games/blackjack/blackjack_game.cpp
     src/games/liars_dice/liars_dice_game.cpp
+    src/games/five_finger_fillet/fillet_game.cpp
+    src/games/horseshoes/horseshoes_game.cpp
 )
 
 set_target_properties(RDR_EasyGambling PROPERTIES
@@ -64,8 +67,13 @@ add_executable(test_easy_gambling
     tests/test_easy_gambling.cpp
     src/core/i18n.cpp
     src/core/theme.cpp
+    src/core/rdr_input.cpp
 )
 target_include_directories(test_easy_gambling PRIVATE src)
+target_link_libraries(test_easy_gambling PRIVATE user32)
+if(MSVC)
+    target_compile_options(test_easy_gambling PRIVATE /EHa)
+endif()
 target_compile_definitions(test_easy_gambling PRIVATE
     WIN32_LEAN_AND_MEAN
     NOMINMAX

@@ -75,4 +75,51 @@ void drawDieFace(
     float scale,
     bool highlight = false);
 
+/**
+ * Renders an inline checkbox toggle row ([x] Label ... [F6]) styled with the active ThemePalette.
+ */
+void drawCheckboxRow(
+    Gdiplus::Graphics& g,
+    const ThemePalette& pal,
+    float x,
+    float y,
+    float w,
+    float h,
+    float scale,
+    bool checked,
+    const std::wstring& label,
+    const std::wstring& shortcutBadge);
+
+/**
+ * Renders a square-cornered key prompt badge for Five Finger Fillet sequences.
+ */
+void drawKeyBadge(
+    Gdiplus::Graphics& g,
+    const ThemePalette& pal,
+    float x,
+    float y,
+    float size,
+    float scale,
+    const std::wstring& keyText,
+    Gdiplus::Color fillColor,
+    Gdiplus::Color borderColor,
+    bool isCurrent);
+
+/**
+ * Renders a horizontal progress or alignment bar with an optional highlighted target window
+ * and marker needle. All values are normalized in [0.0, 1.0].
+ */
+void drawTargetMeter(
+    Gdiplus::Graphics& g,
+    const ThemePalette& pal,
+    float x,
+    float y,
+    float w,
+    float h,
+    float scale,
+    float valueNorm,
+    float zoneMinNorm,
+    float zoneMaxNorm,
+    bool inZone);
+
 }
