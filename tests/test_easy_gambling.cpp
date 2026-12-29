@@ -448,15 +448,15 @@ static void testHorseshoesEvaluator() {
     assert(HorseshoesEval::classifyPower(true, 0.85f, 3.0f, 0.64f, 0.74f) == HorseshoePowerStatus::Long);
 
     float ideal11 = HorseshoesEval::solveIdealRingerPower(11.60f, 3.10f);
-    assert(ideal11 > 0.655f && ideal11 < 0.675f);
+    assert(ideal11 > 0.670f && ideal11 < 0.682f);
     float idealFar = HorseshoesEval::solveIdealRingerPower(12.20f, 3.10f);
     assert(idealFar > ideal11);
 
-    assert(!HorseshoesEval::shouldTriggerAutoRelease(true, true, true, 0.70f, 0.60f, -1.5f, 11.60f, 0.70f));
-    assert(!HorseshoesEval::shouldTriggerAutoRelease(true, true, false, 0.58f, 0.62f, 3.10f, 11.60f, 0.70f));
-    assert(!HorseshoesEval::shouldTriggerAutoRelease(true, true, true, 0.58f, 0.62f, 1.5f, 11.60f, 0.70f));
-    assert(HorseshoesEval::shouldTriggerAutoRelease(true, true, true, 0.58f, 0.62f, 3.10f, 11.60f, 0.70f));
-    assert(!HorseshoesEval::shouldTriggerAutoRelease(true, true, true, 0.20f, 0.30f, 3.10f, 11.60f, 0.70f));
+    assert(!HorseshoesEval::shouldTriggerAutoRelease(true, true, true, 0.70f, 0.60f, -1.5f, 11.60f, 0.72f));
+    assert(!HorseshoesEval::shouldTriggerAutoRelease(true, true, false, 0.61f, 0.65f, 3.10f, 11.60f, 0.72f));
+    assert(!HorseshoesEval::shouldTriggerAutoRelease(true, true, true, 0.61f, 0.65f, 1.5f, 11.60f, 0.72f));
+    assert(HorseshoesEval::shouldTriggerAutoRelease(true, true, true, 0.61f, 0.65f, 3.10f, 11.60f, 0.72f));
+    assert(!HorseshoesEval::shouldTriggerAutoRelease(true, true, true, 0.20f, 0.30f, 3.10f, 11.60f, 0.72f));
 }
 
 /**

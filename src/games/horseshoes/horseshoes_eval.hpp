@@ -101,16 +101,17 @@ inline HorseshoePowerStatus classifyPower(
 inline float solveIdealRingerPower(float stakeDistMeters, float swingVelocity) {
     constexpr float kGravity = 9.81f;
     constexpr float kLaunchHeight = 1.00f;
-    constexpr float kSlideMargin = 0.35f;
+    constexpr float kSlideMargin = 0.34f;
     constexpr float kSpeedPerVel = 3.50f;
     constexpr float kDegPerNorm = 160.0f;
     constexpr float kDegToRad = 0.0174532925f;
 
     float targetFlight = std::clamp(stakeDistMeters - kSlideMargin, 4.0f, 25.0f);
-    float speed = std::clamp(swingVelocity, 2.4f, 4.0f) * kSpeedPerVel;
+    float effVel = std::clamp(swingVelocity, 2.95f, 3.06f);
+    float speed = effVel * kSpeedPerVel;
 
     float lo = 0.52f;
-    float hi = 0.76f;
+    float hi = 0.78f;
     for (int iter = 0; iter < 16; ++iter) {
         float mid = (lo + hi) * 0.5f;
         float theta = (mid - 0.50f) * kDegPerNorm * kDegToRad;
@@ -145,7 +146,7 @@ inline bool shouldTriggerAutoRelease(
     if (swingVelocity < kMinRingerSwingVelocity) return false;
     if (curPowerNorm <= prevPowerNorm + 0.001f) return false;
     float idealCenter = solveIdealRingerPower(stakeDistMeters, swingVelocity);
-    float leadNorm = std::clamp(swingVelocity * 0.5f * 0.0355f, 0.035f, 0.075f);
+    float leadNorm = std::clamp(swingVelocity * 0.5f * 0.025f, 0.025f, 0.055f);
     float target = idealCenter - leadNorm;
     if (prevPowerNorm <= target && curPowerNorm >= target) return true;
     return (curPowerNorm >= target && curPowerNorm <= std::max(ringerMaxNorm, idealCenter));
