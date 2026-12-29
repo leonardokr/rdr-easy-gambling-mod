@@ -91,21 +91,19 @@ inline float normalizedTimeRemaining(const FilletState& state) {
  * while staying comfortably ahead of the round timer.
  */
 inline uint64_t recommendedAutoPressDelayMs(const FilletState& state) {
-    if (state.sequence.empty()) return 210;
-    int totalLaps = std::max(1, state.totalLaps);
-    int seqLen = static_cast<int>(state.sequence.size());
-    int stepsPerLap = seqLen + 1;
-    int totalSteps = totalLaps * stepsPerLap;
-    int curLap = std::clamp(state.currentLap, 0, totalLaps - 1);
-    int curStep = std::clamp(state.currentStep, 0, seqLen);
-    int curAbs = curLap * stepsPerLap + curStep;
-    int remainingSteps = std::max(1, totalSteps - curAbs);
-    if (state.timeRemainingSec > 0.5f) {
-        float budgetPerStepMs = (state.timeRemainingSec * 1000.0f * 0.72f) / static_cast<float>(remainingSteps);
-        float minFloor = (curStep >= seqLen) ? 215.0f : 195.0f;
-        return static_cast<uint64_t>(std::clamp(budgetPerStepMs, minFloor, 235.0f));
+    if (state.sequence.empty()) return 245;
+    uint64_t baseMs = 250;
+    if (state.roundNumber >= 3) {
+        baseMs = 225;
+    } else if (state.roundNumber == 2) {
+        baseMs = 238;
     }
-    return 205;
+    int seqLen = static_cast<int>(state.sequence.size());
+    int curStep = std::clamp(state.currentStep, 0, seqLen);
+    if (curStep >= seqLen) {
+        baseMs += 10;
+    }
+    return baseMs;
 }
 
 }

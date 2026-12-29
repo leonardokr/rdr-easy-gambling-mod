@@ -122,7 +122,8 @@ bool FiveFingerFilletGame::poll(const RdrEngine& engine) {
     next.roundActive = next.playerTurn && (stack[kOffPlayerActiveFlag] != 0);
     next.totalLaps = std::clamp(stack[kOffTotalLaps], 1, 8);
     next.currentLap = std::clamp(stack[kOffCurrentLap] - 1, 0, next.totalLaps - 1);
-    next.currentStep = std::clamp(stack[kOffCurrentStep], 0, 10);
+    m_rawStep = stack[kOffCurrentStep];
+    next.currentStep = std::clamp(m_rawStep, 0, 10);
 
     float timeA = slotAsFloat(stack[kOffRoundTimeA]);
     float timeB = slotAsFloat(stack[kOffRoundTimeB]);
@@ -155,12 +156,18 @@ bool FiveFingerFilletGame::poll(const RdrEngine& engine) {
 void FiveFingerFilletGame::onSecondaryHotkey(ModConfig& cfg) {
     cfg.filletAutoPress = !cfg.filletAutoPress;
     m_lastPressedAbsoluteStep = -1;
+    m_observedAbsStep = -1;
 }
 
 void FiveFingerFilletGame::tickAssist(const ModConfig& cfg, bool isGameFocused, RdrEngine& engine) {
     uint64_t now = GetTickCount64();
     if (!cfg.filletAutoPress || !isGameFocused || !m_state.active || !m_state.playerTurn || !m_state.roundActive) {
         m_lastPressedAbsoluteStep = -1;
+        m_observedAbsStep = -1;
+        return;
+    }
+
+    if (m_rawStep < 0 || m_rawStep > 10) {
         return;
     }
 
@@ -168,12 +175,21 @@ void FiveFingerFilletGame::tickAssist(const ModConfig& cfg, bool isGameFocused, 
     if (queue.empty()) return;
 
     int stepsPerLap = std::max(1, static_cast<int>(m_state.sequence.size())) + 1;
-    int absStep = std::max(0, m_state.currentLap) * stepsPerLap + std::max(0, m_state.currentStep);
-    uint64_t minDelay = FilletEval::recommendedAutoPressDelayMs(m_state);
-    bool stepChanged = (absStep != m_lastPressedAbsoluteStep);
-    bool retryDue = (now - m_lastPressTickMs) >= 260;
+    int absStep = std::max(0, m_state.currentLap) * stepsPerLap + m_rawStep;
 
-    if ((stepChanged && (now - m_lastPressTickMs) >= minDelay) || retryDue) {
+    if (absStep != m_observedAbsStep) {
+        m_observedAbsStep = absStep;
+        m_stepEnteredTickMs = now;
+    }
+
+    uint64_t minDelay = (m_rawStep == 0 && m_lastPressedAbsoluteStep < 0)
+        ? 40u
+        : FilletEval::recommendedAutoPressDelayMs(m_state);
+    bool stepChanged = (absStep != m_lastPressedAbsoluteStep);
+    bool readySinceStep = (now - m_stepEnteredTickMs) >= minDelay;
+    bool retryDue = (now - m_lastPressTickMs) >= 340;
+
+    if ((stepChanged && readySinceStep) || retryDue) {
         if (engine.input().triggerAction(actionForButton(queue[0]))) {
             m_lastPressedAbsoluteStep = absStep;
             m_lastPressTickMs = now;

@@ -420,13 +420,17 @@ static void testFiveFingerFilletEvaluator() {
     float tn = FilletEval::normalizedTimeRemaining(st);
     assert(tn > 0.49f && tn < 0.51f);
 
+    st.roundNumber = 1;
     uint64_t delay = FilletEval::recommendedAutoPressDelayMs(st);
-    assert(delay >= 195 && delay <= 235);
+    assert(delay == 250);
+
+    st.roundNumber = 3;
+    assert(FilletEval::recommendedAutoPressDelayMs(st) == 225);
 
     FilletState lastStep = st;
     lastStep.currentStep = static_cast<int>(st.sequence.size());
     uint64_t lastDelay = FilletEval::recommendedAutoPressDelayMs(lastStep);
-    assert(lastDelay >= 215 && lastDelay <= 235);
+    assert(lastDelay == 235);
 }
 
 /**

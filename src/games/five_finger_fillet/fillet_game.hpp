@@ -36,6 +36,9 @@ private:
 
     FilletState m_state;
     std::array<std::wstring, 4> m_keyLabels{ L"1", L"2", L"3", L"4" };
+    int m_rawStep = 0;
+    int m_observedAbsStep = -1;
+    uint64_t m_stepEnteredTickMs = 0;
     int m_lastPressedAbsoluteStep = -1;
     uint64_t m_lastPressTickMs = 0;
 };
