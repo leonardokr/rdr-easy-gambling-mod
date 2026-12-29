@@ -23,12 +23,15 @@ Standalone `.asi` plugin (no ScriptHookRDR dependency) for **Red Dead Redemption
 - **Horseshoes**:
   - Precision horizontal stake-alignment level (`0.0°` green center line), enlarged ballistic Ringer release meter calibrated from live stake distance and arm swing velocity, live score, and closest horseshoe distances in cm.
   - Optional device-agnostic **Auto-Release** checkbox right inside the overlay (`F6`) that waits for a full backswing + forward throw momentum and triggers native `@HORSESHOES.RELEASE` on the exact ballistic Ringer sweet spot.
+- **Arm Wrestling**:
+  - Live tactical overlay showing arm pin progress, your stamina vs the hidden opponent stamina, and real-time opponent strain phase (`OPPONENT PUSHING` vs `OPPONENT TIRED`).
+  - Optional device-agnostic **Auto-Wrestle** checkbox right inside the overlay (`F6`) that automatically holds to defend/save stamina when the opponent pushes and pulses `@ARM_WRESTLING.WRESTLE` / `@ARM_WRESTLING.SLAM` when an opening appears.
 
 ## Shared Features
 
 - **Strict JSON localization (i18n)** loading strings directly from `RDR.EasyGambling\lang\<locale>.json` (`en_US.json` and `pt_BR.json` included).
 - **Strict JSON theming** loading colors (`#RRGGBB`, `#AARRGGBB`, `rgb(...)`, `rgba(...)`) directly from `RDR.EasyGambling\themes\<theme>.json` (`neutral.json` and `saloon.json` included).
-- **Per-minigame toggles** via `[Games]` in `RDR.EasyGambling.ini` (`EnablePoker`, `EnableBlackjack`, `EnableLiarsDice`, `EnableFiveFingerFillet`, `EnableHorseshoes`).
+- **Per-minigame toggles** via `[Games]` in `RDR.EasyGambling.ini` (`EnablePoker`, `EnableBlackjack`, `EnableLiarsDice`, `EnableFiveFingerFillet`, `EnableHorseshoes`, `EnableArmWrestling`).
 
 ---
 
@@ -87,5 +90,6 @@ The compiled plugin along with `RDR.EasyGambling\lang\` and `RDR.EasyGambling\th
 - `src/games/liars_dice/`: Self-contained `liarsdice` reader, table dice counter and bid classifier, and panel renderer.
 - `src/games/five_finger_fillet/`: Self-contained Five Finger Fillet sequence reader, teleprompter renderer, and native assisted rhythm driver.
 - `src/games/horseshoes/`: Self-contained Horseshoes alignment/ballistic Ringer solver, live meter renderer, and native auto-release driver.
+- `src/games/arm_wrestling/`: Self-contained Arm Wrestling stamina/phase reader, tactical panel renderer, and native hold/push/slam driver.
 - Uses unique `.text` AOB signatures for `rage::scrThread::sm_Threads`, actor handle/enum tables, and `g_StringTableManager`, reading memory purely read-only under SEH (`__try`/`__except`) with runtime structural validation.
 - Renders a click-through square-cornered layered window using `UpdateLayeredWindow` and GDI+ so it does not interfere with DirectX 12, DLSS/FSR, Frame Generation, HDR, or Steam/Social Club overlays.

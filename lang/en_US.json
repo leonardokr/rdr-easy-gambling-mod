@@ -145,5 +145,20 @@
   "horseshoes.status.aiming": "LINE UP THE GREEN CENTER MARK",
   "horseshoes.status.swinging": "RELEASE INSIDE THE GREEN ZONE",
   "horseshoes.status.auto_armed": "AUTO-RELEASE ARMED (SWING TO THROW)",
-  "horseshoes.status.waiting": "Waiting for your throw..."
+  "horseshoes.status.waiting": "Waiting for your throw...",
+  "arm_wrestling.title": "EASY ARM WRESTLING",
+  "arm_wrestling.hotkey_assist_off": "[F5] Hide  [F6] Auto-Wrestle",
+  "arm_wrestling.hotkey_assist_on": "[F5] Hide  [F6] Auto-Wrestle ON",
+  "arm_wrestling.footer_tip": "RDR Easy Gambling  |  F5: Toggle  |  F6: Toggle Auto-Wrestle",
+  "arm_wrestling.arm_label": "Arm Progress",
+  "arm_wrestling.opp_pushing": "OPPONENT PUSHING",
+  "arm_wrestling.opp_resting": "OPPONENT TIRED",
+  "arm_wrestling.your_stamina": "Your Stamina",
+  "arm_wrestling.opp_stamina": "Opponent Stamina",
+  "arm_wrestling.auto_wrestle_label": "Auto-Wrestle (Hold & Push)",
+  "arm_wrestling.status.waiting": "Waiting for match to start...",
+  "arm_wrestling.status.hold": "HOLD / SAVE STAMINA",
+  "arm_wrestling.status.push": "PUSH NOW!",
+  "arm_wrestling.status.slam": "SLAM TO FINISH!",
+  "arm_wrestling.status.auto_active": "AUTO-WRESTLE ACTIVE"
 }

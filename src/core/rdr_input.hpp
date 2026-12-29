@@ -13,7 +13,9 @@ enum class GameAction : uint8_t {
     FilletButtonC = 2,
     FilletButtonD = 3,
     HorseshoesRelease = 4,
-    Count = 5
+    ArmWrestlingWrestle = 5,
+    ArmWrestlingSlam = 6,
+    Count = 7
 };
 
 /**
@@ -121,6 +123,17 @@ public:
     bool triggerAction(GameAction action);
 
     /**
+     * Enables or disables continuous native holding of action on every game frame
+     * (used for Arm Wrestling defend/hold posture).
+     */
+    void setHeldAction(GameAction action, bool held);
+
+    /**
+     * Clears any continuously held native action immediately.
+     */
+    void clearHeldAction();
+
+    /**
      * Releases any pending fallback SendInput key if native injection was unavailable.
      */
     void tickFallbackRelease();
@@ -136,6 +149,7 @@ private:
 
     std::atomic<bool> m_usingKeyboardMouse{ true };
     std::atomic<uint64_t> m_pendingPulse{ 0 };
+    std::atomic<uint64_t> m_heldAction{ 0 };
     uint64_t m_lastRefreshMs = 0;
 
     ActionBindingInfo m_bindings[static_cast<size_t>(GameAction::Count)]{};

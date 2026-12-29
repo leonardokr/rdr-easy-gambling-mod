@@ -7,6 +7,7 @@
 #include "games/liars_dice/liars_dice_eval.hpp"
 #include "games/five_finger_fillet/fillet_eval.hpp"
 #include "games/horseshoes/horseshoes_eval.hpp"
+#include "games/arm_wrestling/arm_wrestling_eval.hpp"
 #include "core/i18n.hpp"
 #include "core/theme.hpp"
 #include "core/rdr_input.hpp"
@@ -483,10 +484,48 @@ static void testRdrInputFormatting() {
     assert(RdrInputFormat::formatKeyboardMouseCode(3, 1) == L"RMB");
     assert(std::string(RdrInputFormat::actionName(GameAction::HorseshoesRelease)) == "@HORSESHOES.RELEASE");
     assert(std::string(RdrInputFormat::actionName(GameAction::FilletButtonA)) == "@FIVE_FINGER.A_BUTTON");
+    assert(std::string(RdrInputFormat::actionName(GameAction::ArmWrestlingWrestle)) == "@ARM_WRESTLING.WRESTLE");
+    assert(std::string(RdrInputFormat::actionName(GameAction::ArmWrestlingSlam)) == "@ARM_WRESTLING.SLAM");
 }
 
 /**
- * Runs all PokerEval, BlackjackEval, LiarsDiceEval, FilletEval, HorseshoesEval, RdrInput, I18n, and Theme unit tests.
+ * Verifies Arm Wrestling tactical classification and push/hold/slam cadence logic.
+ */
+static void testArmWrestlingEvaluator() {
+    ArmWrestlingState st;
+    st.active = true;
+    st.matchLive = false;
+    assert(ArmWrestlingEval::classifyTactic(st) == ArmWrestlingTactic::Waiting);
+
+    st.matchLive = true;
+    st.armProgress = 0.0f;
+    st.playerStamina = 0.70f;
+    st.opponentPushing = true;
+    assert(ArmWrestlingEval::classifyTactic(st) == ArmWrestlingTactic::HoldDefend);
+
+    st.opponentPushing = false;
+    assert(ArmWrestlingEval::classifyTactic(st) == ArmWrestlingTactic::PushNow);
+    assert(ArmWrestlingEval::recommendedMashIntervalMs(st) == 65);
+
+    st.playerStamina = 0.15f;
+    assert(ArmWrestlingEval::updateRechargeLatch(false, st.playerStamina));
+    assert(ArmWrestlingEval::updateRechargeLatch(true, 0.50f));
+    assert(!ArmWrestlingEval::updateRechargeLatch(true, 0.85f));
+    st.rechargingStamina = true;
+    assert(ArmWrestlingEval::classifyTactic(st) == ArmWrestlingTactic::HoldDefend);
+
+    st.rechargingStamina = false;
+    st.playerStamina = 0.50f;
+    st.armProgress = 0.85f;
+    assert(ArmWrestlingEval::classifyTactic(st) == ArmWrestlingTactic::SlamFinish);
+    assert(ArmWrestlingEval::recommendedMashIntervalMs(st) == 55);
+
+    float normMid = ArmWrestlingEval::armProgressToMeterNorm(0.0f);
+    assert(normMid > 0.49f && normMid < 0.51f);
+}
+
+/**
+ * Runs all PokerEval, BlackjackEval, LiarsDiceEval, FilletEval, HorseshoesEval, ArmWrestlingEval, RdrInput, I18n, and Theme unit tests.
  */
 int main() {
     testRoyalVsStraightFlush();
@@ -501,9 +540,10 @@ int main() {
     testLiarsDiceEvaluator();
     testFiveFingerFilletEvaluator();
     testHorseshoesEvaluator();
+    testArmWrestlingEvaluator();
     testRdrInputFormatting();
     testI18nJsonLoader();
     testThemeJsonLoader();
-    std::cout << "All 15 Easy Gambling unit test suites PASSED!" << std::endl;
+    std::cout << "All 16 Easy Gambling unit test suites PASSED!" << std::endl;
     return 0;
 }

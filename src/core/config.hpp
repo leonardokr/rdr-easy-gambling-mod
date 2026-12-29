@@ -22,9 +22,11 @@ struct ModConfig {
     bool enableLiarsDice = true;
     bool enableFiveFingerFillet = true;
     bool enableHorseshoes = true;
+    bool enableArmWrestling = true;
     bool showNextBoardCards = false;
     bool filletAutoPress = false;
     bool horseshoesAutoRelease = false;
+    bool armWrestlingAutoWrestle = false;
     bool showHandStrength = true;
     bool showFoldedPlayers = true;
     bool showPotAndBoard = true;
@@ -80,6 +82,7 @@ struct ModConfig {
           << "EnableLiarsDice=1\n"
           << "EnableFiveFingerFillet=1\n"
           << "EnableHorseshoes=1\n"
+          << "EnableArmWrestling=1\n"
           << "\n"
           << "[Hotkeys]\n"
           << "; F5 (0x74) toggles the overlay on/off\n"
@@ -173,6 +176,7 @@ struct ModConfig {
         enableLiarsDice = GetPrivateProfileIntW(L"Games", L"EnableLiarsDice", 1, iniPath.c_str()) != 0;
         enableFiveFingerFillet = GetPrivateProfileIntW(L"Games", L"EnableFiveFingerFillet", 1, iniPath.c_str()) != 0;
         enableHorseshoes = GetPrivateProfileIntW(L"Games", L"EnableHorseshoes", 1, iniPath.c_str()) != 0;
+        enableArmWrestling = GetPrivateProfileIntW(L"Games", L"EnableArmWrestling", 1, iniPath.c_str()) != 0;
 
         toggleKey = parseIntOrHex(getStr(L"Hotkeys", L"ToggleKey", L"0x74"), VK_F5);
         peekDeckKey = parseIntOrHex(getStr(L"Hotkeys", L"PeekDeckKey", L"0x75"), VK_F6);

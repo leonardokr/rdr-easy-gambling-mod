@@ -21,6 +21,7 @@ add_library(RDR_EasyGambling SHARED
     src/games/liars_dice/liars_dice_game.cpp
     src/games/five_finger_fillet/fillet_game.cpp
     src/games/horseshoes/horseshoes_game.cpp
+    src/games/arm_wrestling/arm_wrestling_game.cpp
 )
 
 set_target_properties(RDR_EasyGambling PROPERTIES

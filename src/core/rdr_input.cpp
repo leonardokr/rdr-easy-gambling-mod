@@ -258,7 +258,9 @@ void safeInjectNativePulse(
                         ActionStateBucket& b = buckets[idx];
                         if (b.hash == 0xFFFFFFFFu) break;
                         if (b.hash == targetHash && b.actionId == actionId) {
-                            if (framesLeft == 3) {
+                            if (framesLeft == 4) {
+                                b.stateFlags = (b.stateFlags & ~kActionFlagSuppress) | kActionFlagDown;
+                            } else if (framesLeft == 3) {
                                 b.stateFlags = (b.stateFlags & ~kActionFlagSuppress) | kActionFlagDown | kActionFlagPressed;
                             } else if (framesLeft == 2) {
                                 b.stateFlags = (b.stateFlags & ~(kActionFlagDown | kActionFlagPressed | kActionFlagSuppress)) | kActionFlagReleased;
@@ -283,7 +285,12 @@ void safeInjectNativePulse(
                 if (padArr >= 0x10000) {
                     uintptr_t pad0 = *reinterpret_cast<const uintptr_t*>(padArr);
                     if (pad0 >= 0x10000) {
-                        if (framesLeft == 3) {
+                        if (framesLeft == 4) {
+                            *reinterpret_cast<uint32_t*>(pad0 + kPadOffDownButtons) |= ioPadMask;
+                            if (analogOffset != 0) {
+                                *reinterpret_cast<uint8_t*>(pad0 + analogOffset) = 0xFFu;
+                            }
+                        } else if (framesLeft == 3) {
                             *reinterpret_cast<uint32_t*>(pad0 + kPadOffDownButtons) |= ioPadMask;
                             *reinterpret_cast<uint32_t*>(pad0 + kPadOffPressedButtons) |= ioPadMask;
                             if (analogOffset != 0) {
@@ -301,8 +308,8 @@ void safeInjectNativePulse(
 }
 
 void initDefaultBindings(ActionBindingInfo bindings[kActionCount]) {
-    const int32_t defPad[kActionCount] = { 0x00, 0x01, 0x03, 0x02, 0x11 };
-    const int32_t defKb[kActionCount]  = { 0x02, 0x03, 0x04, 0x05, 0x39 };
+    const int32_t defPad[kActionCount] = { 0x00, 0x01, 0x03, 0x02, 0x11, 0x00, 0x02 };
+    const int32_t defKb[kActionCount]  = { 0x02, 0x03, 0x04, 0x05, 0x39, 0x39, 0x1F };
     for (size_t i = 0; i < kActionCount; ++i) {
         bindings[i].actionId = -1;
         bindings[i].padDevice = 0;
@@ -326,8 +333,10 @@ const char* actionName(GameAction action) {
         case GameAction::FilletButtonB:     return "@FIVE_FINGER.B_BUTTON";
         case GameAction::FilletButtonC:     return "@FIVE_FINGER.C_BUTTON";
         case GameAction::FilletButtonD:     return "@FIVE_FINGER.D_BUTTON";
-        case GameAction::HorseshoesRelease: return "@HORSESHOES.RELEASE";
-        default:                            return "";
+        case GameAction::HorseshoesRelease:   return "@HORSESHOES.RELEASE";
+        case GameAction::ArmWrestlingWrestle: return "@ARM_WRESTLING.WRESTLE";
+        case GameAction::ArmWrestlingSlam:    return "@ARM_WRESTLING.SLAM";
+        default:                              return "";
     }
 }
 
@@ -476,6 +485,7 @@ bool RdrInput::init() {
 
 void RdrInput::shutdown() {
     m_pendingPulse.store(0, std::memory_order_release);
+    m_heldAction.store(0, std::memory_order_release);
     if (m_callbackSlot != nullptr) {
         void* fnPtr = reinterpret_cast<void*>(&RdrInput::postInputCallback);
         InterlockedCompareExchangePointer(m_callbackSlot, nullptr, fnPtr);
@@ -561,6 +571,28 @@ bool RdrInput::triggerAction(GameAction action) {
     return false;
 }
 
+void RdrInput::setHeldAction(GameAction action, bool held) {
+    if (!held) {
+        clearHeldAction();
+        return;
+    }
+    size_t idx = static_cast<size_t>(action);
+    if (idx >= kActionCount) return;
+    const ActionBindingInfo& b = m_bindings[idx];
+    if (m_callbackSlot != nullptr && b.actionId >= 0) {
+        uint64_t packed = packPulse(
+            static_cast<uint32_t>(b.actionId),
+            b.ioPadMask,
+            b.analogOffset,
+            4u);
+        m_heldAction.store(packed, std::memory_order_release);
+    }
+}
+
+void RdrInput::clearHeldAction() {
+    m_heldAction.store(0, std::memory_order_release);
+}
+
 void RdrInput::tickFallbackRelease() {
     if (!m_fallbackHeld) return;
     if (GetTickCount64() - m_fallbackDownMs >= 30) {
@@ -613,6 +645,18 @@ void __cdecl RdrInput::postInputCallback() {
 }
 
 void RdrInput::applyPendingPulseOnGameThread() {
+    uint64_t held = m_heldAction.load(std::memory_order_acquire);
+    if (held != 0) {
+        uint32_t actionId = 0;
+        uint32_t ioPadMask = 0;
+        uint8_t analogOffset = 0;
+        uint8_t mode = 0;
+        unpackPulse(held, actionId, ioPadMask, analogOffset, mode);
+        if (mode == 4u) {
+            safeInjectNativePulse(m_inputMgrPtrAddr, m_getPadMgrFnAddr, actionId, ioPadMask, analogOffset, 4u);
+        }
+    }
+
     uint64_t cur = m_pendingPulse.load(std::memory_order_acquire);
     if (cur == 0) return;
 

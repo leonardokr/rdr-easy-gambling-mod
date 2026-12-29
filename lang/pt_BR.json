@@ -145,5 +145,20 @@
   "horseshoes.status.aiming": "ALINHE NA MARCA VERDE CENTRAL",
   "horseshoes.status.swinging": "SOLTE DENTRO DA ZONA VERDE",
   "horseshoes.status.auto_armed": "AUTO-RELEASE ARMADO (BALANCE PARA JOGAR)",
-  "horseshoes.status.waiting": "Aguardando sua vez..."
+  "horseshoes.status.waiting": "Aguardando sua vez...",
+  "arm_wrestling.title": "BRAÇO DE FERRO FÁCIL",
+  "arm_wrestling.hotkey_assist_off": "[F5] Ocultar  [F6] Auto-Wrestle",
+  "arm_wrestling.hotkey_assist_on": "[F5] Ocultar  [F6] Auto-Wrestle ON",
+  "arm_wrestling.footer_tip": "RDR Easy Gambling  |  F5: Ocultar  |  F6: Alternar Auto-Wrestle",
+  "arm_wrestling.arm_label": "Posição do Braço",
+  "arm_wrestling.opp_pushing": "OPONENTE FORÇANDO",
+  "arm_wrestling.opp_resting": "OPONENTE CANSADO",
+  "arm_wrestling.your_stamina": "Sua Estamina",
+  "arm_wrestling.opp_stamina": "Estamina do Oponente",
+  "arm_wrestling.auto_wrestle_label": "Auto-Wrestle (Segurar e Forçar)",
+  "arm_wrestling.status.waiting": "Aguardando início da queda...",
+  "arm_wrestling.status.hold": "SEGURE / ECONOMIZE ESTAMINA",
+  "arm_wrestling.status.push": "FORCE AGORA!",
+  "arm_wrestling.status.slam": "FINALIZE AGORA!",
+  "arm_wrestling.status.auto_active": "AUTO-WRESTLE ATIVO"
 }

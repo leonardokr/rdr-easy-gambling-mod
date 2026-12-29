@@ -17,6 +17,7 @@
 #include "games/liars_dice/liars_dice_game.hpp"
 #include "games/five_finger_fillet/fillet_game.hpp"
 #include "games/horseshoes/horseshoes_game.hpp"
+#include "games/arm_wrestling/arm_wrestling_game.hpp"
 
 namespace {
 
@@ -90,6 +91,7 @@ DWORD WINAPI WorkerThreadProc(LPVOID) {
     games.push_back(std::make_unique<LiarsDiceGame>());
     games.push_back(std::make_unique<FiveFingerFilletGame>());
     games.push_back(std::make_unique<HorseshoesGame>());
+    games.push_back(std::make_unique<ArmWrestlingGame>());
 
     bool prevToggleDown = false;
     bool prevPeekDown   = false;
@@ -145,6 +147,8 @@ DWORD WINAPI WorkerThreadProc(LPVOID) {
         if (activeGame != lastActiveGame) {
             cfg.filletAutoPress = false;
             cfg.horseshoesAutoRelease = false;
+            cfg.armWrestlingAutoWrestle = false;
+            engine.input().clearHeldAction();
             lastActiveGame = activeGame;
             forceRedraw = true;
         }
