@@ -47,6 +47,7 @@ class LiarsDiceGame final : public IGamblingGame {
 public:
     bool isEnabled(const ModConfig& cfg) const override { return cfg.enableLiarsDice; }
     bool poll(const RdrEngine& engine) override;
+    int primaryOptionKey() const override { return 0; }
     uint64_t stateHash(const ModConfig& cfg) const override;
     void measurePanel(float scale, const ModConfig& cfg, float& outW, float& outH) const override;
     void render(

@@ -61,6 +61,20 @@ bool validatePokerStack(const int32_t* stk, size_t stackSize) {
 }
 
 /**
+ * In-place SEH-safe mutator shuffling only the undealt tail of poker01's deck
+ * while the board still has unrevealed community cards (Pre-Flop, Flop, or Turn).
+ */
+bool shufflePokerDeckMutator(int32_t* stk, size_t stackSize, void* userData) {
+    if (!stk || stackSize < kMinStackSlots || !userData) return false;
+    int boardNum = stk[kSlotBoardNumCards];
+    int deckNext = stk[kSlotDeckNextIdx];
+    if (boardNum < 0 || boardNum >= 5) return false;
+    if (deckNext < 0 || deckNext > 50) return false;
+    uint64_t seed = *reinterpret_cast<const uint64_t*>(userData);
+    return PokerEval::shuffleRemainingDeck(&stk[kSlotDeckBase], deckNext, seed);
+}
+
+/**
  * Resolves the localized Poker betting street label from i18n.
  */
 std::wstring streetLabel(int bettingRound, const I18n& i18n) {
@@ -82,6 +96,24 @@ std::vector<const PokerPlayerInfo*> PokerGame::collectVisibleOpponents(const Mod
         visible.push_back(&o);
     }
     return visible;
+}
+
+bool PokerGame::onTertiaryHotkey(ModConfig& cfg, const RdrEngine& engine) {
+    (void)cfg;
+    if (!m_state.inPokerGame || m_state.boardCount >= 5) return false;
+
+    static uint64_t s_shuffleCounter = 0;
+    LARGE_INTEGER qpc{};
+    QueryPerformanceCounter(&qpc);
+    uint64_t seed = static_cast<uint64_t>(qpc.QuadPart) ^
+                    (GetTickCount64() << 17) ^
+                    (++s_shuffleCounter * 0x9E3779B97F4A7C15ULL);
+
+    if (!engine.mutateScriptStack(kPoker01Hash, kMinStackSlots, validatePokerStack, shufflePokerDeckMutator, &seed)) {
+        return false;
+    }
+    poll(engine);
+    return true;
 }
 
 bool PokerGame::poll(const RdrEngine& engine) {
@@ -330,7 +362,10 @@ void PokerGame::render(
     const float footerH = 44.0f * s;
 
     std::wstring titleTxt = i18n.get("poker.title");
-    std::wstring hotkeysStr = i18n.get(cfg.showNextBoardCards ? "common.hotkey_hide_peek_on" : "common.hotkey_hide_peek_off");
+    const bool canShuffle = (m_state.boardCount < 5);
+    std::wstring hotkeysStr = canShuffle
+        ? i18n.get(cfg.showNextBoardCards ? "poker.hotkey_bar_on" : "poker.hotkey_bar_off")
+        : i18n.get(cfg.showNextBoardCards ? "common.hotkey_hide_peek_on" : "common.hotkey_hide_peek_off");
     drawPanelFrame(g, panelW, panelH, headerH, pad, s, pal, titleTxt, hotkeysStr);
 
     FontFamily uiFam(L"Segoe UI");

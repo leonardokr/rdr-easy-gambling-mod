@@ -17,6 +17,7 @@ public:
     bool isEnabled(const ModConfig& cfg) const override;
     bool poll(const RdrEngine& engine) override;
     int preferredPollIntervalMs() const override { return 16; }
+    int primaryOptionKey() const override { return '5'; }
     void onSecondaryHotkey(ModConfig& cfg) override;
     void tickAssist(const ModConfig& cfg, bool isGameFocused, RdrEngine& engine) override;
     uint64_t stateHash(const ModConfig& cfg) const override;

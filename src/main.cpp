@@ -8,6 +8,7 @@
 
 #include "core/config.hpp"
 #include "core/i18n.hpp"
+#include "core/mod_context.hpp"
 #include "core/theme.hpp"
 #include "core/rdr_engine.hpp"
 #include "core/gambling_game.hpp"
@@ -93,9 +94,23 @@ DWORD WINAPI WorkerThreadProc(LPVOID) {
     games.push_back(std::make_unique<HorseshoesGame>());
     games.push_back(std::make_unique<ArmWrestlingGame>());
 
+    ModSuiteContext modCtx;
+    modCtx.init();
+
     bool prevToggleDown = false;
-    bool prevPeekDown   = false;
+    bool prevOpt1Down   = false;
+    bool prevOpt2Down   = false;
     IGamblingGame* lastActiveGame = nullptr;
+
+    auto isDigitOrKeyDown = [](int vk) -> bool {
+        if (vk <= 0) return false;
+        if ((GetAsyncKeyState(vk) & 0x8000) != 0) return true;
+        if (vk >= '0' && vk <= '9') {
+            int numpadVk = VK_NUMPAD0 + (vk - '0');
+            if ((GetAsyncKeyState(numpadVk) & 0x8000) != 0) return true;
+        }
+        return false;
+    };
 
     while (g_running.load()) {
         bool forceRedraw = false;
@@ -105,29 +120,6 @@ DWORD WINAPI WorkerThreadProc(LPVOID) {
         if (fg) GetWindowThreadProcessId(fg, &fgPid);
         bool isOurGameFocused = (fgPid == GetCurrentProcessId());
 
-        bool secondaryPressed = false;
-        if (isOurGameFocused) {
-            if (cfg.toggleKey > 0) {
-                bool down = (GetAsyncKeyState(cfg.toggleKey) & 0x8000) != 0;
-                if (down && !prevToggleDown) {
-                    cfg.enabled = !cfg.enabled;
-                    forceRedraw = true;
-                }
-                prevToggleDown = down;
-            }
-            if (cfg.peekDeckKey > 0) {
-                bool down = (GetAsyncKeyState(cfg.peekDeckKey) & 0x8000) != 0;
-                if (down && !prevPeekDown) {
-                    secondaryPressed = true;
-                    forceRedraw = true;
-                }
-                prevPeekDown = down;
-            }
-        } else {
-            prevToggleDown = false;
-            prevPeekDown = false;
-        }
-
         IGamblingGame* activeGame = nullptr;
         for (const auto& game : games) {
             if (game->isEnabled(cfg) && game->poll(engine)) {
@@ -136,13 +128,7 @@ DWORD WINAPI WorkerThreadProc(LPVOID) {
             }
         }
 
-        if (secondaryPressed) {
-            if (activeGame) {
-                activeGame->onSecondaryHotkey(cfg);
-            } else {
-                cfg.showNextBoardCards = !cfg.showNextBoardCards;
-            }
-        }
+        modCtx.setGamblingActive(activeGame != nullptr);
 
         if (activeGame != lastActiveGame) {
             cfg.filletAutoPress = false;
@@ -150,7 +136,41 @@ DWORD WINAPI WorkerThreadProc(LPVOID) {
             cfg.armWrestlingAutoWrestle = false;
             engine.input().clearHeldAction();
             lastActiveGame = activeGame;
+            prevOpt1Down = false;
+            prevOpt2Down = false;
             forceRedraw = true;
+        }
+
+        if (isOurGameFocused && activeGame != nullptr) {
+            if (cfg.toggleKey > 0) {
+                bool down = (GetAsyncKeyState(cfg.toggleKey) & 0x8000) != 0;
+                if (down && !prevToggleDown) {
+                    cfg.enabled = !cfg.enabled;
+                    forceRedraw = true;
+                }
+                prevToggleDown = down;
+            }
+
+            int opt1Key = activeGame->primaryOptionKey();
+            bool opt1Down = isDigitOrKeyDown(opt1Key) || (cfg.peekDeckKey > 0 && isDigitOrKeyDown(cfg.peekDeckKey));
+            if (opt1Down && !prevOpt1Down) {
+                activeGame->onSecondaryHotkey(cfg);
+                forceRedraw = true;
+            }
+            prevOpt1Down = opt1Down;
+
+            int opt2Key = activeGame->secondaryOptionKey();
+            bool opt2Down = isDigitOrKeyDown(opt2Key);
+            if (opt2Down && !prevOpt2Down) {
+                if (activeGame->onTertiaryHotkey(cfg, engine)) {
+                    forceRedraw = true;
+                }
+            }
+            prevOpt2Down = opt2Down;
+        } else {
+            prevToggleDown = (cfg.toggleKey > 0) && ((GetAsyncKeyState(cfg.toggleKey) & 0x8000) != 0);
+            prevOpt1Down = false;
+            prevOpt2Down = false;
         }
 
         if (activeGame) {
@@ -165,6 +185,8 @@ DWORD WINAPI WorkerThreadProc(LPVOID) {
         Sleep(static_cast<DWORD>(sleepMs));
     }
 
+    modCtx.setGamblingActive(false);
+    modCtx.shutdown();
     engine.shutdown();
     overlay.shutdown();
     return 0;

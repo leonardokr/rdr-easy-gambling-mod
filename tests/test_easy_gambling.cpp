@@ -525,6 +525,47 @@ static void testArmWrestlingEvaluator() {
 }
 
 /**
+ * Verifies Poker remaining-deck shuffling preserves dealt cards and all 52 unique cards.
+ */
+static void testPokerDeckShuffle() {
+    int32_t deck[104] = {};
+    int idx = 0;
+    for (int s = 0; s < 4; ++s) {
+        for (int r = 0; r < 13; ++r) {
+            deck[2 * idx]     = r;
+            deck[2 * idx + 1] = s;
+            idx++;
+        }
+    }
+
+    int32_t before[104];
+    std::memcpy(before, deck, sizeof(deck));
+
+    assert(PokerEval::shuffleRemainingDeck(deck, 14, 0x123456789ABCDEF0ULL));
+    for (int i = 0; i < 14; ++i) {
+        assert(deck[2 * i] == before[2 * i]);
+        assert(deck[2 * i + 1] == before[2 * i + 1]);
+    }
+
+    bool seen[52] = {};
+    int diffCount = 0;
+    for (int i = 0; i < 52; ++i) {
+        int r = deck[2 * i];
+        int s = deck[2 * i + 1];
+        assert(r >= 0 && r < 13 && s >= 0 && s < 4);
+        int id = s * 13 + r;
+        assert(!seen[id]);
+        seen[id] = true;
+        if (i >= 14 && (r != before[2 * i] || s != before[2 * i + 1])) {
+            diffCount++;
+        }
+    }
+    assert(diffCount > 10);
+    assert(!PokerEval::shuffleRemainingDeck(deck, 51, 42ULL));
+    assert(!PokerEval::shuffleRemainingDeck(deck, -1, 42ULL));
+}
+
+/**
  * Runs all PokerEval, BlackjackEval, LiarsDiceEval, FilletEval, HorseshoesEval, ArmWrestlingEval, RdrInput, I18n, and Theme unit tests.
  */
 int main() {
@@ -535,6 +576,7 @@ int main() {
     testCapturedFlopPocketPair();
     testPreFlopTwoCardOrdering();
     testSplitPotExactTie();
+    testPokerDeckShuffle();
     testBlackjackEvaluator();
     testBlackjackOracleSimulator();
     testLiarsDiceEvaluator();
@@ -544,6 +586,6 @@ int main() {
     testRdrInputFormatting();
     testI18nJsonLoader();
     testThemeJsonLoader();
-    std::cout << "All 16 Easy Gambling unit test suites PASSED!" << std::endl;
+    std::cout << "All 17 Easy Gambling unit test suites PASSED!" << std::endl;
     return 0;
 }

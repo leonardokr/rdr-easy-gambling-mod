@@ -267,7 +267,7 @@ void ArmWrestlingGame::render(
     if (!m_wrestleLabel.empty() && m_wrestleLabel != L"?") {
         autoLabel += L" (" + m_wrestleLabel + L")";
     }
-    drawCheckboxRow(g, pal, pad, curY, innerW, optH, scale, cfg.armWrestlingAutoWrestle, autoLabel, L"[F6]");
+    drawCheckboxRow(g, pal, pad, curY, innerW, optH, scale, cfg.armWrestlingAutoWrestle, autoLabel, L"[1]");
 
     curY += optH + gap;
 

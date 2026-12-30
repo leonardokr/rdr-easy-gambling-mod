@@ -346,7 +346,7 @@ void FiveFingerFilletGame::render(
     curY += queueH + gap;
 
     drawCheckboxRow(g, pal, pad, curY, innerW, optH, scale, cfg.filletAutoPress,
-                    i18n.get("fillet.auto_press_label"), L"[F6]");
+                    i18n.get("fillet.auto_press_label"), L"[5]");
 
     curY += optH + gap;
 

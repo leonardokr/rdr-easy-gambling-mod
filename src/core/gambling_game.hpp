@@ -35,11 +35,30 @@ public:
     virtual int preferredPollIntervalMs() const { return 50; }
 
     /**
-     * Handles the secondary hotkey (F6 by default) while this minigame is active.
-     * Defaults to toggling card peeking for card games.
+     * Virtual-key code for the primary in-game option hotkey ('1' by default, '5' in Fillet).
+     */
+    virtual int primaryOptionKey() const { return '1'; }
+
+    /**
+     * Optional virtual-key code for a second in-game action hotkey ('2' in Poker for shuffle).
+     */
+    virtual int secondaryOptionKey() const { return 0; }
+
+    /**
+     * Handles the primary in-game option hotkey while this minigame is active.
      */
     virtual void onSecondaryHotkey(ModConfig& cfg) {
         cfg.showNextBoardCards = !cfg.showNextBoardCards;
+    }
+
+    /**
+     * Handles the optional second in-game action hotkey (e.g. shuffling remaining Poker deck).
+     * Returns true if state changed and should be re-polled immediately.
+     */
+    virtual bool onTertiaryHotkey(ModConfig& cfg, const RdrEngine& engine) {
+        (void)cfg;
+        (void)engine;
+        return false;
     }
 
     /**

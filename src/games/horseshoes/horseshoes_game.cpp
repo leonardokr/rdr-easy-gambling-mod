@@ -351,7 +351,7 @@ void HorseshoesGame::render(
     if (!m_releaseLabel.empty() && m_releaseLabel != L"?") {
         autoLabel += L" (" + m_releaseLabel + L")";
     }
-    drawCheckboxRow(g, pal, pad, curY, innerW, optH, scale, cfg.horseshoesAutoRelease, autoLabel, L"[F6]");
+    drawCheckboxRow(g, pal, pad, curY, innerW, optH, scale, cfg.horseshoesAutoRelease, autoLabel, L"[1]");
 
     curY += optH + gap;
 

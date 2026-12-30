@@ -32,8 +32,8 @@ struct ModConfig {
     bool showPotAndBoard = true;
     std::string language = "en_US";
     std::string theme = "neutral";
-    int toggleKey = VK_F5;
-    int peekDeckKey = VK_F6;
+    int toggleKey = VK_F7;
+    int peekDeckKey = 0;
     float scale = 1.0f;
     int marginX = 24;
     int marginY = 24;
@@ -85,10 +85,11 @@ struct ModConfig {
           << "EnableArmWrestling=1\n"
           << "\n"
           << "[Hotkeys]\n"
-          << "; F5 (0x74) toggles the overlay on/off\n"
-          << "ToggleKey=0x74\n"
-          << "; F6 (0x75) toggles peeking upcoming cards in Poker and Blackjack\n"
-          << "PeekDeckKey=0x75\n"
+          << "; Universal F7 (0x76) toggles the overlay on/off while seated at a gambling table\n"
+          << "ToggleKey=0x76\n"
+          << "; In-game options use number keys (Poker: 1=Peek, 2=Shuffle; Blackjack/Horseshoes/Arm Wrestling: 1; Fillet: 5)\n"
+          << "; Optional extra F-key alias for option 1 (0 = disabled)\n"
+          << "PeekDeckKey=0\n"
           << "\n"
           << "[Overlay]\n"
           << "; Anchor: top-left, top-right, bottom-left, bottom-right\n"
@@ -178,8 +179,8 @@ struct ModConfig {
         enableHorseshoes = GetPrivateProfileIntW(L"Games", L"EnableHorseshoes", 1, iniPath.c_str()) != 0;
         enableArmWrestling = GetPrivateProfileIntW(L"Games", L"EnableArmWrestling", 1, iniPath.c_str()) != 0;
 
-        toggleKey = parseIntOrHex(getStr(L"Hotkeys", L"ToggleKey", L"0x74"), VK_F5);
-        peekDeckKey = parseIntOrHex(getStr(L"Hotkeys", L"PeekDeckKey", L"0x75"), VK_F6);
+        toggleKey = parseIntOrHex(getStr(L"Hotkeys", L"ToggleKey", L"0x76"), VK_F7);
+        peekDeckKey = parseIntOrHex(getStr(L"Hotkeys", L"PeekDeckKey", L"0"), 0);
 
         anchor = toLowerAscii(getStr(L"Overlay", L"Anchor", L"top-left"));
         scale = std::clamp(parseFloat(getStr(L"Overlay", L"Scale", L"1.0"), 1.0f), 0.6f, 2.0f);

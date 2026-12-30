@@ -67,6 +67,8 @@ class PokerGame final : public IGamblingGame {
 public:
     bool isEnabled(const ModConfig& cfg) const override { return cfg.enablePoker; }
     bool poll(const RdrEngine& engine) override;
+    int secondaryOptionKey() const override { return '2'; }
+    bool onTertiaryHotkey(ModConfig& cfg, const RdrEngine& engine) override;
     uint64_t stateHash(const ModConfig& cfg) const override;
     void measurePanel(float scale, const ModConfig& cfg, float& outW, float& outH) const override;
     void render(

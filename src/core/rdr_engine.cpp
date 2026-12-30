@@ -346,6 +346,50 @@ bool safeCopyScriptStack(
     return false;
 }
 
+/**
+ * Traverses rage::scrThread::sm_Threads under SEH protection, validates the matching
+ * script stack, and invokes mutator to perform bounded in-place updates.
+ */
+bool safeMutateScriptStack(
+    uintptr_t smThreadsAddr,
+    uint32_t progHash,
+    size_t minStackSlots,
+    RdrEngine::StackValidator validator,
+    RdrEngine::StackMutator mutator,
+    void* userData)
+{
+    __try {
+        if (!smThreadsAddr || !mutator) return false;
+
+        uintptr_t arrPtr = *reinterpret_cast<const uintptr_t*>(smThreadsAddr);
+        uint16_t arrCnt  = *reinterpret_cast<const uint16_t*>(smThreadsAddr + 8);
+        if (!arrPtr || arrCnt == 0 || arrCnt > 1024) return false;
+
+        const uintptr_t* threads = reinterpret_cast<const uintptr_t*>(arrPtr);
+        for (uint16_t i = 0; i < arrCnt; ++i) {
+            uintptr_t thr = threads[i];
+            if (thr < 0x10000) continue;
+
+            uint32_t tid   = *reinterpret_cast<const uint32_t*>(thr + kThrOffThreadId);
+            uint32_t phash = *reinterpret_cast<const uint32_t*>(thr + kThrOffProgHash);
+            uint32_t state = *reinterpret_cast<const uint32_t*>(thr + kThrOffState);
+            if (tid == 0 || phash != progHash || state == 2) continue;
+
+            uint32_t stkSize = *reinterpret_cast<const uint32_t*>(thr + kThrOffStackSize);
+            uintptr_t stkPtr = *reinterpret_cast<const uintptr_t*>(thr + kThrOffStackPtr);
+            if (stkSize < minStackSlots || stkPtr < 0x10000) continue;
+
+            int32_t* stk = reinterpret_cast<int32_t*>(stkPtr);
+            if (validator && !validator(stk, stkSize)) continue;
+
+            return mutator(stk, stkSize, userData);
+        }
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+    return false;
+}
+
 }
 
 bool RdrEngine::init() {
@@ -377,6 +421,16 @@ bool RdrEngine::copyScriptStack(
     size_t maxSlots) const
 {
     return safeCopyScriptStack(m_smThreadsAddr, progHash, minStackSlots, validator, outStack, maxSlots);
+}
+
+bool RdrEngine::mutateScriptStack(
+    uint32_t progHash,
+    size_t minStackSlots,
+    StackValidator validator,
+    StackMutator mutator,
+    void* userData) const
+{
+    return safeMutateScriptStack(m_smThreadsAddr, progHash, minStackSlots, validator, mutator, userData);
 }
 
 std::wstring RdrEngine::resolveActorDisplayName(uint32_t actorHandle) const {

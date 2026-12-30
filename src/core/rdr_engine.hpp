@@ -22,6 +22,12 @@ public:
     using StackValidator = bool (*)(const int32_t* stack, size_t stackSize);
 
     /**
+     * Callback allowed to mutate validated slots inside a script thread's static stack
+     * under SEH protection (e.g. shuffling undealt cards in the poker deck).
+     */
+    using StackMutator = bool (*)(int32_t* stack, size_t stackSize, void* userData);
+
+    /**
      * Scans RDR.exe .text for sm_Threads, actor handle/enum tables, and StringTableManager.
      * Returns true once sm_Threads is resolved.
      */
@@ -53,6 +59,17 @@ public:
         StackValidator validator,
         int32_t* outStack,
         size_t maxSlots) const;
+
+    /**
+     * Locates an active script thread matching progHash, validates its static stack layout,
+     * and invokes mutator under SEH protection to perform bounded in-place updates.
+     */
+    bool mutateScriptStack(
+        uint32_t progHash,
+        size_t minStackSlots,
+        StackValidator validator,
+        StackMutator mutator,
+        void* userData) const;
 
     /**
      * Resolves an RDR1 actor handle to its localized display name via pure read-only

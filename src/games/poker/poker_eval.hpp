@@ -217,4 +217,42 @@ inline HandEval evaluate(const PokerCard* cards, int count) {
     return out;
 }
 
+/**
+ * Performs an in-place Fisher-Yates shuffle exclusively over the undealt tail
+ * deckSlots[2*deckNextIdx .. 103] of a 52-card RDR1 poker01 deck array.
+ * Leaves already-dealt cards [0 .. deckNextIdx-1] untouched and verifies every
+ * undealt card is valid before permuting. Uses trivial arithmetic so it is safe
+ * inside SEH __try blocks.
+ */
+inline bool shuffleRemainingDeck(int32_t* deckSlots, int deckNextIdx, uint64_t seed) {
+    if (!deckSlots || deckNextIdx < 0 || deckNextIdx > 50) return false;
+    for (int i = deckNextIdx; i < 52; ++i) {
+        PokerCard c{ deckSlots[2 * i], deckSlots[2 * i + 1] };
+        if (!c.isValid()) return false;
+    }
+
+    uint64_t state = seed ^ 0x9E3779B97F4A7C15ULL;
+    auto nextRand = [&state]() -> uint64_t {
+        state += 0x9E3779B97F4A7C15ULL;
+        uint64_t z = state;
+        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+        z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+        return z ^ (z >> 31);
+    };
+
+    for (int i = 51; i > deckNextIdx; --i) {
+        int span = (i - deckNextIdx) + 1;
+        int j = deckNextIdx + static_cast<int>(nextRand() % static_cast<uint64_t>(span));
+        if (j != i) {
+            int32_t tr = deckSlots[2 * i];
+            int32_t ts = deckSlots[2 * i + 1];
+            deckSlots[2 * i]     = deckSlots[2 * j];
+            deckSlots[2 * i + 1] = deckSlots[2 * j + 1];
+            deckSlots[2 * j]     = tr;
+            deckSlots[2 * j + 1] = ts;
+        }
+    }
+    return true;
+}
+
 }
